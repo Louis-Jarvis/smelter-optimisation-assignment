@@ -12,7 +12,7 @@ def main() -> None:
     """Run both solvers with a shared starting arrangement and evaluation budget."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--budget", type=int, default=500, help="Candidate evaluations per solver (default: 500)")
-    parser.add_argument("--plot", nargs="?", const="", metavar="FILE", help="Show the score curves or save them to FILE")
+    parser.add_argument("--plot", nargs="?", const="", metavar="FILE", help="Show score curves or save to FILE")
     args = parser.parse_args()
 
     initial_solution = load_initial_solution()
