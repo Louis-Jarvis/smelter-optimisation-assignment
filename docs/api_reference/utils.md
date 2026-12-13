@@ -1,3 +1,3 @@
 # Utils
 
-::: utils
+::: smelter_optimisation.utils
