@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    # GitHub checks the called workflow's permissions, including its skipped Pages job.
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/ci-cd.yml
+
+  deployment:
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # essential for publishing to test pypi
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Number of commits to fetch. 0 indicates all history for all branches and tags.
+          fetch-depth: 0
+
+      - name: Install poetry
+        uses: abatilo/actions-poetry@v2
+
+      # cacheing the virtual environment to speed up the build process
+      - uses: actions/cache@v4
+        name: Define a cache for the virtual environment based on the dependencies lock file
+        with:
+          path: ./.venv
+          key: venv-${{ hashFiles('poetry.lock') }}
+
+      - name: Install the project dependencies
+        run: poetry install
+
+      # this step will automatically update the pyproject.toml version
+      # additionally it will also automatically add some changelog entries
+      # and create a release on GitHub
+      - name: Use Python Semantic Release to prepare release
+        id: release
+        uses: python-semantic-release/python-semantic-release@v8.3.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # enable verbose output for debuggin
+          root_options: "-vv"
+
+      - name: Publish to Test PyPI
+        # only publish to test pypi if the release was successful
+        if: steps.release.outputs.released == 'true'
+        env:
+          TEST_PYPI_API_TOKEN: ${{ secrets.TEST_PYPI_API_TOKEN }}
+        run: |
+          poetry config repositories.test-pypi https://test.pypi.org/legacy/
+          poetry config pypi-token.test-pypi "${{ secrets.TEST_PYPI_API_TOKEN }}"
+          poetry publish --repository test-pypi
+
+      - name: Verify the release wheel on Test PyPI
+        if: steps.release.outputs.released == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          download_dir="$(mktemp -d)"
+          python -m pip download --no-deps --only-binary=:all: \
+            --index-url https://test.pypi.org/simple/ \
+            --dest "$download_dir" "smelter_optimisation==$RELEASE_VERSION"
+          wheel="$(find "$download_dir" -maxdepth 1 -name '*.whl' -print)"
+          cmp "$wheel" "dist/${wheel##*/}"
+          python -m pip install "$wheel"
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        if: steps.release.outputs.released == 'true'
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+
+      - name: Publish package distributions to GitHub Releases
+        uses: python-semantic-release/upload-to-gh-release@main
+        if: steps.release.outputs.released == 'true'
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}

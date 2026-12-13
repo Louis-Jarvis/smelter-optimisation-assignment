@@ -63,8 +63,14 @@ make docs
 ```
 
 ## Releasing
-This project uses [python-semantic-release](https://py-pkgs.org/07-releasing-versioning#step-5-tag-a-release-with-version-control) to automatically update the version in pyproject.toml and create a release on GitHub.
-This adheres to the [conventional commit style](https://www.conventionalcommits.org/en/v1.0.0/) and [semantic versioning](https://semver.org/).
+Open **Actions → Release → Run workflow** on GitHub and select `main` when
+you're ready to publish. Pull requests and pushes to `main` still run CI
+automatically, and pushes to `main` deploy the documentation.
+
+The manual workflow runs CI first. Python Semantic Release uses the Conventional
+Commits since the last release to calculate the next version. When it creates a
+release, the workflow builds the wheel and source archive once and uses those
+same files for TestPyPI and PyPI.
 
 ## Requirements
 - Python 3.10+
