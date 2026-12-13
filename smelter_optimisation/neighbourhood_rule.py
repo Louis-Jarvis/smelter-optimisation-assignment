@@ -45,20 +45,13 @@ class SwapTwoPotsRule(NeighbourhoodRule):
         Returns:
             Generator[NDArray[Any]]: array with two pots swapped.
         """
-        for crucible_1 in range(0, self.num_crucibles):
-            for crucible_2 in range(0, self.num_crucibles):
-                if crucible_1 < crucible_2:
-                    # stop equivalent swaps being duplicated
-                    # pot 0, crucible 1 <-> pot 1, crucible 0
-                    # pot 1, crucible 0 <-> pot 0, crucible 1
-                    for pot_1 in range(0, self.pots_per_crucible):
-                        for pot_2 in range(0, self.pots_per_crucible):
-                            if pot_1 < pot_2:
-                                swapped_array = deepcopy(current_solution)
-                                logging.info(f"pot {pot_1}, crucible {crucible_1} <-> pot {pot_2}, crucible {crucible_2}") # noqa: E501
-                                temp = swapped_array[crucible_1][pot_1]
-
-                                swapped_array[crucible_1][pot_1] = swapped_array[crucible_2][pot_2]
-                                swapped_array[crucible_2][pot_2] = temp
-
-                                yield swapped_array
+        for crucible_1 in range(self.num_crucibles):
+            for crucible_2 in range(crucible_1 + 1, self.num_crucibles):
+                for pot_1 in range(self.pots_per_crucible):
+                    for pot_2 in range(self.pots_per_crucible):
+                        swapped_array = deepcopy(current_solution)
+                        logger.info("pot %d, crucible %d <-> pot %d, crucible %d", pot_1, crucible_1, pot_2, crucible_2)
+                        temp = swapped_array[crucible_1][pot_1]
+                        swapped_array[crucible_1][pot_1] = swapped_array[crucible_2][pot_2]
+                        swapped_array[crucible_2][pot_2] = temp
+                        yield swapped_array
