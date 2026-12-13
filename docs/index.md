@@ -1,6 +1,18 @@
-# Smelter Optimisation
+---
+title: Home
+hide:
+  - navigation
+---
 
-A Python implementation of a smelter optimization problem that uses heuristic methods to optimise pot arrangements in crucibles for maximum price.
+<div class="smelter-hero">
+  <div class="smelter-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+  <h1>Smelter Optimisation</h1>
+  <p>Compare Python solvers for arranging pots into higher-value crucibles.</p>
+  <nav class="smelter-hero-links" aria-label="Get started">
+    <a href="#quick-start">Quick start</a>
+    <a href="#compare-solvers-in-the-solver-arena">Compare solvers</a>
+  </nav>
+</div>
 
 ## Overview
 
