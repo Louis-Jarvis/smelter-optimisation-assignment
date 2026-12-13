@@ -33,3 +33,18 @@ flowchart TD
    after a full scan finds no improvement. If the budget interrupts the scan,
    the solver returns the best arrangement it has scored. History starts at
    evaluation zero with the initial arrangement's score.
+
+## Worked example with an exact optimum
+
+Start with two crucibles containing pots 0–2 and 3–5 respectively. The
+aluminium percentages in pot order are 99.2, 99.8, 99.7, 99.2, 100 and 100.
+Iron makes up the remainder of each pot. The starting value is
+\$48.71 + \$52.44 = \$101.15.
+
+To check the optimum, pair pot 0 with each of the ten possible pairs from
+pots 1–5 and put the three remaining pots in the second crucible. This covers
+every arrangement up to exchanging the two crucibles. The highest total is
+\$44.53 + \$72.56 = **\$117.09**, reached by both `{0, 1, 3} | {2, 4, 5}` and
+`{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
+arrangement in 17 candidate evaluations and steepest ascent reaches the
+second in 18. Each count includes the final scan for further improvements.

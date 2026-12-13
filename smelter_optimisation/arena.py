@@ -14,6 +14,8 @@ def main() -> None:
     parser.add_argument("--budget", type=int, default=500, help="Candidate evaluations per solver (default: 500)")
     parser.add_argument("--plot", nargs="?", const="", metavar="FILE", help="Show score curves or save to FILE")
     args = parser.parse_args()
+    if args.budget < 0:
+        parser.error("--budget must be non-negative")
 
     initial_solution = load_initial_solution()
     neighbourhood = SwapTwoPotsRule()
