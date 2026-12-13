@@ -21,8 +21,10 @@ a chart. The default run works without a graphical session.
 
 ## Compare solvers in the Solver Arena
 
+Run from the repository root.
+
 ```bash
-poetry run python -m smelter_optimisation.arena --budget 500
+poetry run python -m scripts.arena --budget 500
 ```
 
 The arena reports the starting score, best score, candidate evaluations, elapsed
@@ -35,7 +37,7 @@ Add `--plot` to show the best-so-far curves together. To save the plot without a
 display, run:
 
 ```bash
-MPLBACKEND=Agg poetry run python -m smelter_optimisation.arena --plot comparison.png
+MPLBACKEND=Agg poetry run python -m scripts.arena --plot comparison.png
 ```
 
 ## Development

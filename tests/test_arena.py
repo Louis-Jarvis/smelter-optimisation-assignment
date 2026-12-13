@@ -12,7 +12,7 @@ def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_DISPLAY", None)
     env["MPLBACKEND"] = "Agg"
-    args = [sys.executable, "-m", "smelter_optimisation.arena", "--budget", "4"]
+    args = [sys.executable, "-m", "scripts.arena", "--budget", "4"]
     if plot:
         args.extend(["--plot", str(tmp_path / "comparison.png")])
 
@@ -38,7 +38,7 @@ def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
 @pytest.mark.parametrize("budget", [-1, 0])
 def test_arena_budget_lower_bound(budget):
     result = subprocess.run(
-        [sys.executable, "-m", "smelter_optimisation.arena", "--budget", str(budget)],
+        [sys.executable, "-m", "scripts.arena", "--budget", str(budget)],
         capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1], timeout=60,
     )
 

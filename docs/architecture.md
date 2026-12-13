@@ -1,13 +1,13 @@
 # Package Architecture
 
-`main.py` runs the next-ascent demo. The Solver Arena compares next ascent,
+`main.py` runs the next-ascent demo. The top-level script `scripts/arena.py` compares next ascent,
 steepest ascent, and next ascent with random restarts from the same bundled
 arrangement and with the same budget.
 
 ```mermaid
 flowchart TD
     Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
-    Arena["arena · Solver Arena"] -->|compares| Next
+    Arena["scripts/arena.py · Solver Arena"] -->|compares| Next
     Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
     Arena -->|compares| Restart["solver.RandomRestartSolver"]
     Restart -->|runs each start through| Next
