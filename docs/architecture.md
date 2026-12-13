@@ -13,20 +13,22 @@ flowchart TD
     Restart -->|runs each start through| Next
     Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
     Arena -->|loads initial arrangement| Data
+    Initial["initial_solution.csv"] -->|supplies pot composition| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
     Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
     Steepest -->|commits best swap after a scan| Shared
     Shared -->|generates candidates| Swap["neighbourhood_rule.SwapTwoPotsRule"]
     Swap -->|swaps pots across crucibles| Models
     Shared -->|scores each crucible| Value["utils.calc_crucible_value"]
+    Quality["quality.csv"] -->|supplies thresholds and prices| Value
     Value -->|uses pot composition| Models
 ```
 
-1. The [loader](api_reference/utils.md) reads the bundled quality and initial
-   arrangement CSVs into [pots and crucibles](api_reference/models.md).
+1. The [loader](api_reference/utils.md) reads `initial_solution.csv` to construct
+   [pots and crucibles](api_reference/models.md).
 2. The [solvers](api_reference/solver.md) request candidates from the
    [swap neighbourhood](api_reference/neighbourhood.md) and score each candidate
-   by summing its crucible values.
+   by summing its crucible values, using thresholds and prices from `quality.csv`.
 3. Next ascent takes the first swap that improves the score beyond the configured
    tolerance. Steepest ascent scans the full neighbourhood and takes the highest
    scoring improving swap, using the first occurrence to break ties.
@@ -38,3 +40,18 @@ flowchart TD
    if its restart limit and budget allow. Each shuffled starting score uses
    one evaluation. The solver combines all scores into one best-so-far curve
    and retains the best arrangement across runs.
+
+## Worked example with an exact optimum
+
+Start with two crucibles containing pots 0–2 and 3–5 respectively. The
+aluminium percentages in pot order are 99.2, 99.8, 99.7, 99.2, 100 and 100.
+Iron makes up the remainder of each pot. The starting value is
+\$48.71 + \$52.44 = \$101.15.
+
+To check the optimum, pair pot 0 with each of the ten possible pairs from
+pots 1–5 and put the three remaining pots in the second crucible. This covers
+every arrangement up to exchanging the two crucibles. The highest total is
+\$44.53 + \$72.56 = **\$117.09**, reached by both `{0, 1, 3} | {2, 4, 5}` and
+`{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
+arrangement in 17 candidate evaluations and steepest ascent reaches the
+second in 18. Each count includes the final scan for further improvements.

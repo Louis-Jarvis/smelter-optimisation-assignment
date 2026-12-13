@@ -33,3 +33,18 @@ def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
     assert len(set(starting_values)) == 1
     if plot:
         assert (tmp_path / "comparison.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+@pytest.mark.parametrize("budget", [-1, 0])
+def test_arena_budget_lower_bound(budget):
+    result = subprocess.run(
+        [sys.executable, "-m", "smelter_optimisation.arena", "--budget", str(budget)],
+        capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+
+    if budget < 0:
+        assert result.returncode == 2
+        assert "--budget must be non-negative" in result.stderr
+    else:
+        assert result.returncode == 0
+        assert result.stdout.count("Candidate evaluations: 0") == 3
