@@ -1,15 +1,15 @@
-"""Compare next ascent and steepest ascent on the bundled pot arrangement."""
+"""Compare three hill-climbing solvers on the bundled pot arrangement."""
 
 import argparse
 from time import perf_counter
 
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
-from smelter_optimisation.solver import NextAscentSolver, SteepestAscentSolver
+from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
 from smelter_optimisation.utils import load_initial_solution
 
 
 def main() -> None:
-    """Run both solvers with a shared starting arrangement and evaluation budget."""
+    """Run the solvers with a shared starting arrangement and evaluation budget."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--budget", type=int, default=500, help="Candidate evaluations per solver (default: 500)")
     parser.add_argument("--plot", nargs="?", const="", metavar="FILE", help="Show score curves or save to FILE")
@@ -22,6 +22,7 @@ def main() -> None:
     runs = (
         ("Next ascent", NextAscentSolver(neighbourhood)),
         ("Steepest ascent", SteepestAscentSolver(neighbourhood)),
+        ("Next ascent with random restarts", RandomRestartSolver(neighbourhood, seed=0)),
     )
     for label, solver in runs:
         start = perf_counter()

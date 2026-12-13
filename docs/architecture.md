@@ -1,13 +1,16 @@
 # Package Architecture
 
-`main.py` runs the next-ascent demo. The Solver Arena compares next ascent and
-steepest ascent from the same bundled arrangement and with the same budget.
+`main.py` runs the next-ascent demo. The top-level script `scripts/arena.py` compares next ascent,
+steepest ascent, and next ascent with random restarts from the same bundled
+arrangement and with the same budget.
 
 ```mermaid
 flowchart TD
     Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
-    Arena["arena · Solver Arena"] -->|compares| Next
+    Arena["scripts/arena.py · Solver Arena"] -->|compares| Next
     Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
+    Arena -->|compares| Restart["solver.RandomRestartSolver"]
+    Restart -->|runs each start through| Next
     Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
     Arena -->|loads initial arrangement| Data
     Initial["initial_solution.csv"] -->|supplies pot composition| Data
@@ -33,6 +36,10 @@ flowchart TD
    after a full scan finds no improvement. If the budget interrupts the scan,
    the solver returns the best arrangement it has scored. History starts at
    evaluation zero with the initial arrangement's score.
+5. The restart solver starts another next-ascent run after local convergence
+   if its restart limit and budget allow. Each shuffled starting score uses
+   one evaluation. The solver combines all scores into one best-so-far curve
+   and retains the best arrangement across runs.
 
 ## Worked example with an exact optimum
 
