@@ -7,24 +7,46 @@ theme:
   custom_dir: overrides
   font: false
   palette:
-    scheme: default
-    primary: white
-    accent: teal
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/lightbulb-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: white
+      accent: teal
+      toggle:
+        icon: material/lightbulb
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: teal
+      toggle:
+        icon: material/lightbulb-outline
+        name: Use system colour preference
   icon:
     logo: material/layers-triple
     repo: fontawesome/brands/github
   features:
+    - content.code.copy
     - navigation.tabs
+    - navigation.tabs.sticky
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
 
 nav:
   - Home: index.md
+  - Solver Arena: arena.md
   - Architecture: architecture.md
   - API Reference:
     - Solver: api_reference/solver.md
     - Models: api_reference/models.md
     - Neighbourhood Rule: api_reference/neighbourhood.md
     - Utils: api_reference/utils.md
-  
+
 hooks:
   - docs_hooks/build_metadata.py
 
@@ -37,8 +59,12 @@ plugins:
         options:
           docstring_style: google
           show_docstring_examples: true
+          members_order: source
+          separate_signature: true
 
 markdown_extensions:
+  - toc:
+      permalink: true
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.highlight:
