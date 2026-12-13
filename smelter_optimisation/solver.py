@@ -141,9 +141,12 @@ class _AscentSolver(_SolverWithResults):
             >>> solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule(), verbose=True)
             >>> solver.optimise(xi, max_iter=500)
         """
-        self.converged = False
-        self.stopping_reason = None
-        self._num_iter = 0
+        self._climb(initial_solution, max_iter)
+        if self.stopping_reason == "budget_exhausted":
+            warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
+
+    def _climb(self, initial_solution: list[Crucible], max_iter: int) -> None:
+        self._reset_results()
         active_solution = self._best_solution = initial_solution
         active_value = best_value = self._best_value = _calculate_objective_value(initial_solution)
         self.objective_value_history = [active_value]
@@ -184,7 +187,6 @@ class _AscentSolver(_SolverWithResults):
             active_solution, active_value = move, move_value
 
         self.stopping_reason = "budget_exhausted"
-        warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
 
 
 class NextAscentSolver(_AscentSolver):
@@ -249,13 +251,7 @@ class RandomRestartSolver(_SolverWithResults):
         remaining = max_iter
 
         while True:
-            # The wrapper reports budget exhaustion using the global limit.
-            with warnings.catch_warnings():
-                warnings.filterwarnings(
-                    "ignore", message=r"^Max iterations \(-?\d+\) reached\.$",
-                    category=UserWarning, module=__name__,
-                )
-                self._ascent.optimise(start, max_iter=remaining)
+            self._ascent._climb(start, remaining)
 
             self._num_iter += self._ascent.evaluation_count
             self.objective_value_history.extend(self._ascent.objective_value_history)
