@@ -10,20 +10,22 @@ flowchart TD
     Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
     Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
     Arena -->|loads initial arrangement| Data
+    Initial["initial_solution.csv"] -->|supplies pot composition| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
     Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
     Steepest -->|commits best swap after a scan| Shared
     Shared -->|generates candidates| Swap["neighbourhood_rule.SwapTwoPotsRule"]
     Swap -->|swaps pots across crucibles| Models
     Shared -->|scores each crucible| Value["utils.calc_crucible_value"]
+    Quality["quality.csv"] -->|supplies thresholds and prices| Value
     Value -->|uses pot composition| Models
 ```
 
-1. The [loader](api_reference/utils.md) reads the bundled quality and initial
-   arrangement CSVs into [pots and crucibles](api_reference/models.md).
+1. The [loader](api_reference/utils.md) reads `initial_solution.csv` to construct
+   [pots and crucibles](api_reference/models.md).
 2. The [solvers](api_reference/solver.md) request candidates from the
    [swap neighbourhood](api_reference/neighbourhood.md) and score each candidate
-   by summing its crucible values.
+   by summing its crucible values, using thresholds and prices from `quality.csv`.
 3. Next ascent takes the first swap that improves the score beyond the configured
    tolerance. Steepest ascent scans the full neighbourhood and takes the highest
    scoring improving swap, using the first occurrence to break ties.
