@@ -1,0 +1,34 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+
+@pytest.mark.parametrize("plot", [False, True])
+def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
+    env = os.environ.copy()
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
+    env["MPLBACKEND"] = "Agg"
+    args = [sys.executable, "-m", "smelter_optimisation.arena", "--budget", "4"]
+    if plot:
+        args.extend(["--plot", str(tmp_path / "comparison.png")])
+
+    result = subprocess.run(
+        args, capture_output=True, text=True, check=True, env=env,
+        cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+
+    assert "Next ascent" in result.stdout
+    assert "Steepest ascent" in result.stdout
+    assert result.stdout.count("Starting value: $") == 2
+    assert result.stdout.count("Best value found: $") == 2
+    assert result.stdout.count("Candidate evaluations: 4") == 2
+    assert result.stdout.count("Stopping reason: budget_exhausted") == 2
+    assert result.stdout.count("Elapsed time:") == 2
+    starting_values = [line for line in result.stdout.splitlines() if line.lstrip().startswith("Starting value:")]
+    assert starting_values[0] == starting_values[1]
+    if plot:
+        assert (tmp_path / "comparison.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")

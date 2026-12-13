@@ -1,10 +1,4 @@
-"""This module contains different heuristics used to solvers for the smelter optimisation problem.
-
-This includes:
-
-- **Next Ascent Solver**:
-A greedy algorithm that chooses the first neighbour that results in an improvement in the objective function.
-"""
+"""First-improvement and steepest-ascent heuristics for smelter optimisation."""
 
 import logging
 import warnings
@@ -43,22 +37,10 @@ def _calculate_objective_value(crucibles: list[Crucible]) -> float:
     return np.sum([calc_crucible_value(crucible) for crucible in crucibles])
 
 
-class NextAscentSolver(SmeltingOptimisationSolver):
-    """Solver utilising a Next Ascent Greedy Heuristic.
-    
-    Args:
-        neighbourhood (NeighbourhoodRule): neighborhood rule that defines neighbours
-            adjacent to the current pot.
-        verbose (bool, optional): verbosity. Defaults to False.
+class _AscentSolver(SmeltingOptimisationSolver):
+    """Share evaluation accounting and run state between swap strategies."""
 
-    Attributes:
-        stopping_reason: "local_optimum" after a complete scan without improvement,
-            "budget_exhausted" when the limit prevents further scoring, or None before a run.
-    
-    Examples:
-        >>> from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
-        >>> solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule(), verbose=True)
-    """
+    _first_improvement = False
 
     def __init__(
         self,
@@ -69,13 +51,13 @@ class NextAscentSolver(SmeltingOptimisationSolver):
         self.verbose = verbose
         self.converged = False
         self.stopping_reason: str | None = None
-        self.objective_value_history = []
+        self.objective_value_history: list[float] = []
         self._num_iter = 0
-        self._current_solution = None
-        self._current_value = None
+        self._best_solution: list[Crucible] | None = None
+        self._best_value: float | None = None
 
     def optimise(self, initial_solution: list[Crucible], max_iter: int = 5000) -> None:
-        """Find an improved arrangement using next ascent.
+        """Find an improved arrangement within the candidate evaluation budget.
 
         Args:
             initial_solution (list[Crucible]): an initial array of crucibles.
@@ -93,34 +75,44 @@ class NextAscentSolver(SmeltingOptimisationSolver):
         self.converged = False
         self.stopping_reason = None
         self._num_iter = 0
-        self._current_solution = initial_solution
-        self._current_value = _calculate_objective_value(initial_solution)
-        self.objective_value_history = [self._current_value]
+        active_solution = self._best_solution = initial_solution
+        active_value = best_value = self._best_value = _calculate_objective_value(initial_solution)
+        self.objective_value_history = [active_value]
 
         while self._num_iter < max_iter:
             logger.info("New neighbourhood")
-            neighbourhood = self.neighbourhood_rule.generate_neighbours(self._current_solution)
-
-            for neighbour in neighbourhood:
+            move = None
+            move_value = active_value
+            for neighbour in self.neighbourhood_rule.generate_neighbours(active_solution):
                 if self._num_iter >= max_iter:
+                    move = None
                     break
 
-                new_objective_value = _calculate_objective_value(neighbour)
+                value = _calculate_objective_value(neighbour)
                 self._num_iter += 1
-                self.objective_value_history.append(new_objective_value)
+                self.objective_value_history.append(value)
 
-                if (new_objective_value - self._current_value) > TOL:
-                    if self.verbose:
-                        logger.info(f"Accept Swap: current best fx: {new_objective_value:.4f}")
+                if value > best_value:
+                    self._best_solution = neighbour
+                    best_value = self._best_value = value
 
-                    self._current_solution = neighbour
-                    self._current_value = new_objective_value
-                    break
+                if value - active_value > TOL and value > move_value:
+                    move = neighbour
+                    move_value = value
+                    if self._first_improvement:
+                        break
             else:
-                self.converged = True
-                self.stopping_reason = "local_optimum"
-                logger.info("Converged")
-                return
+                if move is None:
+                    self.converged = True
+                    self.stopping_reason = "local_optimum"
+                    logger.info("Converged")
+                    return
+
+            if move is None:
+                break
+            if self.verbose:
+                logger.info("Accept Swap: current best fx: %.4f", move_value)
+            active_solution, active_value = move, move_value
 
         self.stopping_reason = "budget_exhausted"
         warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
@@ -129,6 +121,11 @@ class NextAscentSolver(SmeltingOptimisationSolver):
     def evaluation_count(self) -> int:
         """Number of candidates evaluated in the current run."""
         return self._num_iter
+
+    @property
+    def best_so_far_history(self) -> tuple[float, ...]:
+        """Best score after each evaluation, including the starting score at zero."""
+        return tuple(np.maximum.accumulate(self.objective_value_history))
 
     @property
     def optimal_solution(self) -> list[Crucible] | None:
@@ -144,9 +141,9 @@ class NextAscentSolver(SmeltingOptimisationSolver):
             >>> solver.optimal_solution  # doctest:+SKIP
             [Crucible: p=[0, 1, 2], Crucible: p=[3, 4, 5], ...]
         """
-        if self._current_solution is None:
+        if self._best_solution is None:
             raise ValueError("No solution found. Please run the solver first.")
-        return self._current_solution
+        return self._best_solution
 
     @property
     def optimal_value(self) -> float | None:
@@ -162,18 +159,41 @@ class NextAscentSolver(SmeltingOptimisationSolver):
             >>> solver.optimal_value  # doctest:+SKIP
             810.0
         """
-        if self._current_value is None:
+        if self._best_value is None:
             raise ValueError("No solution found. Please run the solver first.")
-        return self._current_value
+        return self._best_value
 
     def plot_objective(self) -> None:
         """Plot best-so-far value against the number of candidate evaluations."""
         import matplotlib.pyplot as plt
         _, ax = plt.subplots()
 
-        x = np.arange(0, len(self.objective_value_history))
-        ax.plot(x, np.maximum.accumulate(self.objective_value_history))
+        ax.plot(self.best_so_far_history)
 
         ax.set(xlabel="Candidate evaluations", ylabel="Best value found")
 
         plt.show()
+
+
+class NextAscentSolver(_AscentSolver):
+    """Take the first improving swap and start a new scan.
+
+    Args:
+        neighbourhood: Rule to generate neighbouring arrangements.
+        verbose: Log accepted swaps when true.
+
+    Attributes:
+        stopping_reason: "local_optimum" after a complete scan without improvement,
+            "budget_exhausted" when the limit prevents further scoring, or None before a run.
+    """
+
+    _first_improvement = True
+
+
+class SteepestAscentSolver(_AscentSolver):
+    """Scan every swap, then take the best improvement, keeping the first tie.
+
+    Args:
+        neighbourhood: Rule to generate neighbouring arrangements.
+        verbose: Log accepted swaps when true.
+    """

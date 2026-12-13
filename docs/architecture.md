@@ -1,26 +1,33 @@
 # Package Architecture
 
-`main.py` loads the bundled dataset, runs the next-ascent solver, and prints the
-best arrangement it found. It can also plot the best value found over time.
+`main.py` runs the next-ascent demo. The Solver Arena compares next ascent and
+steepest ascent from the same bundled arrangement and with the same budget.
 
 ```mermaid
 flowchart TD
-    Demo["main.py · headless demo"] -->|loads initial arrangement| Data["utils.load_initial_solution"]
+    Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
+    Arena["arena · Solver Arena"] -->|compares| Next
+    Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
+    Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
+    Arena -->|loads initial arrangement| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
-    Demo -->|runs| Solver["solver.NextAscentSolver"]
-    Solver -->|generates candidates| Swap["neighbourhood_rule.SwapTwoPotsRule"]
+    Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
+    Steepest -->|commits best swap after a scan| Shared
+    Shared -->|generates candidates| Swap["neighbourhood_rule.SwapTwoPotsRule"]
     Swap -->|swaps pots across crucibles| Models
-    Solver -->|scores each crucible| Value["utils.calc_crucible_value"]
+    Shared -->|scores each crucible| Value["utils.calc_crucible_value"]
     Value -->|uses pot composition| Models
-    Solver -->|exposes best arrangement and run statistics| Demo
 ```
 
 1. The [loader](api_reference/utils.md) reads the bundled quality and initial
    arrangement CSVs into [pots and crucibles](api_reference/models.md).
-2. The [solver](api_reference/solver.md) requests candidates from the
-   [swap neighbourhood](api_reference/neighbourhood.md). Each candidate swaps
-   two pots in different crucibles.
-3. The solver scores an arrangement by summing its crucible values. It accepts
-   the first candidate that improves the score by more than the configured
-   tolerance, then starts a new neighbourhood scan. It stops when it exhausts
-   the evaluation budget or a full scan finds no improvement.
+2. The [solvers](api_reference/solver.md) request candidates from the
+   [swap neighbourhood](api_reference/neighbourhood.md) and score each candidate
+   by summing its crucible values.
+3. Next ascent takes the first swap that improves the score beyond the configured
+   tolerance. Steepest ascent scans the full neighbourhood and takes the highest
+   scoring improving swap, using the first occurrence to break ties.
+4. The shared loop counts each candidate evaluation and stops at the budget or
+   after a full scan finds no improvement. If the budget interrupts the scan,
+   the solver returns the best arrangement it has scored. History starts at
+   evaluation zero with the initial arrangement's score.

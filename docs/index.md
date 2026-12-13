@@ -19,6 +19,23 @@ The demo uses the bundled dataset and prints the starting value, best value foun
 candidate evaluations, stopping reason, and pot arrangement. Add `--plot` to show
 a chart. The default run works without a graphical session.
 
+## Compare solvers in the Solver Arena
+
+```bash
+poetry run python -m smelter_optimisation.arena --budget 500
+```
+
+The arena reports the starting score, best score, candidate evaluations, elapsed
+time, and stopping reason for each solver. Both solvers use the same initial
+arrangement, swap ordering, and evaluation budget.
+
+Add `--plot` to show the best-so-far curves together. To save the plot without a
+display, run:
+
+```bash
+MPLBACKEND=Agg poetry run python -m smelter_optimisation.arena --plot comparison.png
+```
+
 ## Development
 
 ```bash
