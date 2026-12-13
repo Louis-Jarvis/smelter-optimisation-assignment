@@ -10,7 +10,6 @@ import logging
 import warnings
 from abc import ABC, abstractmethod
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from smelter_optimisation.config import TOL
@@ -168,12 +167,13 @@ class NextAscentSolver(SmeltingOptimisationSolver):
         return self._current_value
 
     def plot_objective(self) -> None:
-        """Plot the objective function against the number of function evaluations."""
+        """Plot best-so-far value against the number of candidate evaluations."""
+        import matplotlib.pyplot as plt
         _, ax = plt.subplots()
 
         x = np.arange(0, len(self.objective_value_history))
-        ax.plot(x, self.objective_value_history)
+        ax.plot(x, np.maximum.accumulate(self.objective_value_history))
 
-        ax.set(xlabel="Function Evaluations", ylabel="Objective Function Value f(x)")
+        ax.set(xlabel="Candidate evaluations", ylabel="Best value found")
 
         plt.show()

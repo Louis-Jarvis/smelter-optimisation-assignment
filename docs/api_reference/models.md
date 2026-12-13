@@ -1,3 +1,3 @@
 # Models
 
-::: models
+::: smelter_optimisation.models

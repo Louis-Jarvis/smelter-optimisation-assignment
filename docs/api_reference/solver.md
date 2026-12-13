@@ -1,2 +1,2 @@
 # Solver
-::: solver
+::: smelter_optimisation.solver
