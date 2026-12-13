@@ -51,6 +51,10 @@ class NextAscentSolver(SmeltingOptimisationSolver):
         neighbourhood (NeighbourhoodRule): neighborhood rule that defines neighbours
             adjacent to the current pot.
         verbose (bool, optional): verbosity. Defaults to False.
+
+    Attributes:
+        stopping_reason: "local_optimum" after a complete scan without improvement,
+            "budget_exhausted" when the limit prevents further scoring, or None before a run.
     
     Examples:
         >>> from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
@@ -65,17 +69,18 @@ class NextAscentSolver(SmeltingOptimisationSolver):
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
         self.converged = False
+        self.stopping_reason: str | None = None
         self.objective_value_history = []
         self._num_iter = 0
         self._current_solution = None
         self._current_value = None
 
     def optimise(self, initial_solution: list[Crucible], max_iter: int = 5000) -> None:
-        """Determine the optimal solution based on the next ascent solver.
+        """Find an improved arrangement using next ascent.
 
         Args:
             initial_solution (list[Crucible]): an initial array of crucibles.
-            max_iter (int, optional): maximum number of iterations. Defaults to 5000.
+            max_iter (int, optional): maximum number of candidate evaluations. Defaults to 5000.
 
         Examples:
             >>> from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
@@ -86,27 +91,25 @@ class NextAscentSolver(SmeltingOptimisationSolver):
             >>> solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule(), verbose=True)
             >>> solver.optimise(xi, max_iter=500)
         """
-        optimal_value = _calculate_objective_value(initial_solution)
-
+        self.converged = False
+        self.stopping_reason = None
+        self._num_iter = 0
         self._current_solution = initial_solution
-        self._current_value = optimal_value
-
-        # Reset history at the start of each run
+        self._current_value = _calculate_objective_value(initial_solution)
         self.objective_value_history = [self._current_value]
 
-        while True:
+        while self._num_iter < max_iter:
             logger.info("New neighbourhood")
             neighbourhood = self.neighbourhood_rule.generate_neighbours(self._current_solution)
 
-            # explore neighbourhood for increase in objective value
             for neighbour in neighbourhood:
-                self._num_iter += 1
+                if self._num_iter >= max_iter:
+                    break
 
-                # evaluate neighbour
                 new_objective_value = _calculate_objective_value(neighbour)
+                self._num_iter += 1
                 self.objective_value_history.append(new_objective_value)
 
-                # check for improvement
                 if (new_objective_value - self._current_value) > TOL:
                     if self.verbose:
                         logger.info(f"Accept Swap: current best fx: {new_objective_value:.4f}")
@@ -114,19 +117,19 @@ class NextAscentSolver(SmeltingOptimisationSolver):
                     self._current_solution = neighbour
                     self._current_value = new_objective_value
                     break
-
-                if self._num_iter == max_iter:
-                    warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
-                    return
-
-                # best value in neighbourhood
-                optimal_value = self._current_value
-
-            # check convergence
-            if np.abs(self._current_value - optimal_value) < TOL:
+            else:
                 self.converged = True
+                self.stopping_reason = "local_optimum"
                 logger.info("Converged")
                 return
+
+        self.stopping_reason = "budget_exhausted"
+        warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
+
+    @property
+    def evaluation_count(self) -> int:
+        """Number of candidates evaluated in the current run."""
+        return self._num_iter
 
     @property
     def optimal_solution(self) -> list[Crucible] | None:

@@ -3,6 +3,8 @@ from unittest import mock
 import pandas as pd
 import pytest
 
+from smelter_optimisation.models import Crucible, Pot
+from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.solver import NextAscentSolver
 from smelter_optimisation.utils import load_initial_solution
 
@@ -37,7 +39,7 @@ def test_solver_converge_on_no_improvement(initial_solution):
 
         assert solver.converged is True, "Expected the solver to converge, but it did not."
         assert solver.optimal_value == 700, f"Expected final objective value to be 700, but it was {solver.optimal_value}"
-        assert solver._num_iter > 0, "Expected the solver to perform some iterations, but it did not."
+        assert solver.evaluation_count > 0, "Expected the solver to perform some iterations, but it did not."
         assert solver.objective_value_history[0] == 700, (
             f"Expected initial objective value to be 700, but it was {solver.objective_value_history[0]}"
         )
@@ -59,10 +61,9 @@ def test_solver_max_iter_reached(initial_solution):
             solver.optimise(initial_solution, max_iter=max_iter)
 
         assert mock_calculate.call_count == max_iter + 1  # extra evaluation call at the start.
-        assert solver._num_iter == max_iter
+        assert solver.evaluation_count == max_iter
         assert solver.optimal_value == 150, f"Expected final objective value to be 150, but it was {solver.optimal_value}"
 
-@pytest.mark.filterwarnings("ignore:Max iterations (10) reached.")
 def test_solver_improvement_in_objective_value(initial_solution):
     """Check solver continues to improve in objective value"""
     with mock.patch("smelter_optimisation.solver._calculate_objective_value") as mock_calculate:
@@ -73,9 +74,64 @@ def test_solver_improvement_in_objective_value(initial_solution):
 
         solver = NextAscentSolver(neighbourhood=mock_neighbourhood_rule)
 
-        solver.optimise(initial_solution, max_iter=10)
+        with pytest.warns(UserWarning, match=r"Max iterations \(10\) reached"):
+            solver.optimise(initial_solution, max_iter=10)
 
         assert mock_calculate.call_count == 11
         assert solver.optimal_value == 810, f"Expected final objective value to be 810, but it was {solver.optimal_value}"
         assert solver.objective_value_history[-1] == 730
 
+
+
+@pytest.fixture
+def two_crucibles():
+    aluminium_percentages = [90, 100, 100, 100, 100, 90]
+    pots = [Pot(index, aluminium, 100 - aluminium) for index, aluminium in enumerate(aluminium_percentages)]
+    return [Crucible(pots[:3]), Crucible(pots[3:])]
+
+
+def test_accepts_improvement_on_final_evaluation(two_crucibles):
+    solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule(num_crucibles=2))
+
+    with pytest.warns(UserWarning, match=r"Max iterations \(1\) reached"):
+        solver.optimise(two_crucibles, max_iter=1)
+
+    assert solver.optimal_value == pytest.approx(72.56)
+    assert solver.evaluation_count == 1
+    assert len(solver.objective_value_history) == 2
+    assert solver.stopping_reason == "budget_exhausted"
+    assert solver.converged is False
+
+
+def test_complete_scan_at_budget_limit_converges(two_crucibles):
+    mixed, other = two_crucibles
+    optimal = [Crucible([mixed[1], mixed[2], other[0]]), Crucible([mixed[0], other[1], other[2]])]
+    rule = SwapTwoPotsRule(num_crucibles=2)
+    scan_size = len(list(rule.generate_neighbours(optimal)))
+    solver = NextAscentSolver(neighbourhood=rule)
+
+    solver.optimise(optimal, max_iter=scan_size)
+
+    assert solver.optimal_solution == optimal
+    assert solver.evaluation_count == scan_size
+    assert solver.stopping_reason == "local_optimum"
+    assert solver.converged is True
+
+
+def test_zero_budget_resets_previous_run(two_crucibles):
+    solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule(num_crucibles=2))
+    solver.optimise(two_crucibles, max_iter=20)
+    assert solver.converged is True
+    assert solver.evaluation_count > 0
+    assert solver.optimal_value == pytest.approx(72.56)
+    initial_value = solver.objective_value_history[0]
+
+    with pytest.warns(UserWarning, match=r"Max iterations \(0\) reached"):
+        solver.optimise(two_crucibles, max_iter=0)
+
+    assert solver.optimal_solution == two_crucibles
+    assert solver.optimal_value == initial_value
+    assert solver.objective_value_history == [initial_value]
+    assert solver.evaluation_count == 0
+    assert solver.stopping_reason == "budget_exhausted"
+    assert solver.converged is False
