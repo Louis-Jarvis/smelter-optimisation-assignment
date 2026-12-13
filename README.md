@@ -32,8 +32,10 @@ poetry run python -m smelter_optimisation.arena --budget 500
 ```
 
 The arena reports the starting score, best score, candidate evaluations, elapsed
-time, and stopping reason for each solver. Both solvers use the same initial
-arrangement, swap ordering, and evaluation budget.
+time, and stopping reason for next ascent, steepest ascent, and next ascent
+with random restarts. The three solvers use the same initial arrangement, swap
+ordering, and evaluation budget. The restart solver uses seed 0 and allows up
+to three shuffled starts after local convergence.
 
 Add `--plot` to show the best-so-far curves together. To save the plot without a
 display, run:

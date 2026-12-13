@@ -1,8 +1,10 @@
-"""First-improvement and steepest-ascent heuristics for smelter optimisation."""
+"""Hill-climbing heuristics for smelter optimisation."""
 
 import logging
 import warnings
 from abc import ABC, abstractmethod
+from itertools import islice
+from random import Random
 
 import numpy as np
 
@@ -37,7 +39,79 @@ def _calculate_objective_value(crucibles: list[Crucible]) -> float:
     return np.sum([calc_crucible_value(crucible) for crucible in crucibles])
 
 
-class _AscentSolver(SmeltingOptimisationSolver):
+class _SolverWithResults(SmeltingOptimisationSolver):
+    """Store and expose search results for the current run."""
+
+    def __init__(self) -> None:
+        self._reset_results()
+
+    def _reset_results(self) -> None:
+        self.converged = False
+        self.stopping_reason: str | None = None
+        self.objective_value_history: list[float] = []
+        self._num_iter = 0
+        self._best_solution: list[Crucible] | None = None
+        self._best_value: float | None = None
+
+    @property
+    def evaluation_count(self) -> int:
+        """Number of candidates evaluated in the current run."""
+        return self._num_iter
+
+    @property
+    def best_so_far_history(self) -> tuple[float, ...]:
+        """Best score after each evaluation, including the starting score at zero."""
+        return tuple(np.maximum.accumulate(self.objective_value_history))
+
+    @property
+    def optimal_solution(self) -> list[Crucible]:
+        """The current best solution found by the solver.
+
+        Returns:
+            list[Crucible]: The optimal arrangement of crucibles.
+
+        Raises:
+            ValueError: If no solution has been found yet.
+
+        Examples:
+            >>> solver.optimal_solution  # doctest:+SKIP
+            [Crucible: p=[0, 1, 2], Crucible: p=[3, 4, 5], ...]
+        """
+        if self._best_solution is None:
+            raise ValueError("No solution found. Please run the solver first.")
+        return self._best_solution
+
+    @property
+    def optimal_value(self) -> float:
+        """The objective value of the current best solution.
+
+        Returns:
+            float: The objective value of the optimal solution.
+
+        Raises:
+            ValueError: If no solution has been found yet.
+
+        Examples:
+            >>> solver.optimal_value  # doctest:+SKIP
+            810.0
+        """
+        if self._best_value is None:
+            raise ValueError("No solution found. Please run the solver first.")
+        return self._best_value
+
+    def plot_objective(self) -> None:
+        """Plot best-so-far value against the number of candidate evaluations."""
+        import matplotlib.pyplot as plt
+        _, ax = plt.subplots()
+
+        ax.plot(self.best_so_far_history)
+
+        ax.set(xlabel="Candidate evaluations", ylabel="Best value found")
+
+        plt.show()
+
+
+class _AscentSolver(_SolverWithResults):
     """Share evaluation accounting and run state between swap strategies."""
 
     _first_improvement = False
@@ -49,12 +123,7 @@ class _AscentSolver(SmeltingOptimisationSolver):
     ) -> None:
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
-        self.converged = False
-        self.stopping_reason: str | None = None
-        self.objective_value_history: list[float] = []
-        self._num_iter = 0
-        self._best_solution: list[Crucible] | None = None
-        self._best_value: float | None = None
+        super().__init__()
 
     def optimise(self, initial_solution: list[Crucible], max_iter: int = 5000) -> None:
         """Find an improved arrangement within the candidate evaluation budget.
@@ -117,63 +186,6 @@ class _AscentSolver(SmeltingOptimisationSolver):
         self.stopping_reason = "budget_exhausted"
         warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
 
-    @property
-    def evaluation_count(self) -> int:
-        """Number of candidates evaluated in the current run."""
-        return self._num_iter
-
-    @property
-    def best_so_far_history(self) -> tuple[float, ...]:
-        """Best score after each evaluation, including the starting score at zero."""
-        return tuple(np.maximum.accumulate(self.objective_value_history))
-
-    @property
-    def optimal_solution(self) -> list[Crucible] | None:
-        """The current best solution found by the solver.
-        
-        Returns:
-            list[Crucible] | None: The optimal arrangement of crucibles, or None if no solution exists.
-        
-        Raises:
-            ValueError: If no solution has been found yet.
-        
-        Examples:
-            >>> solver.optimal_solution  # doctest:+SKIP
-            [Crucible: p=[0, 1, 2], Crucible: p=[3, 4, 5], ...]
-        """
-        if self._best_solution is None:
-            raise ValueError("No solution found. Please run the solver first.")
-        return self._best_solution
-
-    @property
-    def optimal_value(self) -> float | None:
-        """The objective value of the current best solution.
-        
-        Returns:
-            float | None: The objective value of the optimal solution, or None if no solution exists.
-        
-        Raises:
-            ValueError: If no solution has been found yet.
-        
-        Examples:
-            >>> solver.optimal_value  # doctest:+SKIP
-            810.0
-        """
-        if self._best_value is None:
-            raise ValueError("No solution found. Please run the solver first.")
-        return self._best_value
-
-    def plot_objective(self) -> None:
-        """Plot best-so-far value against the number of candidate evaluations."""
-        import matplotlib.pyplot as plt
-        _, ax = plt.subplots()
-
-        ax.plot(self.best_so_far_history)
-
-        ax.set(xlabel="Candidate evaluations", ylabel="Best value found")
-
-        plt.show()
-
 
 class NextAscentSolver(_AscentSolver):
     """Take the first improving swap and start a new scan.
@@ -197,3 +209,77 @@ class SteepestAscentSolver(_AscentSolver):
         neighbourhood: Rule to generate neighbouring arrangements.
         verbose: Log accepted swaps when true.
     """
+
+
+class RandomRestartSolver(_SolverWithResults):
+    """Run next ascent from the initial arrangement and additional shuffled starts.
+
+    Args:
+        neighbourhood: Rule to generate neighbouring arrangements.
+        max_restarts: Maximum number of additional starts.
+        seed: Seed reset at the start of each optimisation.
+        verbose: Log accepted swaps when true.
+
+    Attributes:
+        restarts_completed: Number of additional starts scored.
+        stopping_reason: "restart_limit" when all allowed starts converge,
+            "budget_exhausted" when the budget ends the search, or the next-ascent
+            stopping reason when zero restarts are allowed.
+    """
+
+    def __init__(
+        self,
+        neighbourhood: NeighbourhoodRule,
+        max_restarts: int = 3,
+        seed: int | None = None,
+        verbose: bool = False,
+    ) -> None:
+        super().__init__()
+        self._ascent = NextAscentSolver(neighbourhood, verbose)
+        self.max_restarts = max_restarts
+        self.seed = seed
+        self.restarts_completed = 0
+
+    def optimise(self, initial_solution: list[Crucible], max_iter: int = 5000) -> None:
+        """Find the best arrangement within the shared evaluation budget."""
+        self._reset_results()
+        self.restarts_completed = 0
+        rng = Random(self.seed)
+        start = initial_solution
+        remaining = max_iter
+
+        while True:
+            # The wrapper reports budget exhaustion using the global limit.
+            with warnings.catch_warnings():
+                warnings.filterwarnings(
+                    "ignore", message=r"^Max iterations \(-?\d+\) reached\.$",
+                    category=UserWarning, module=__name__,
+                )
+                self._ascent.optimise(start, max_iter=remaining)
+
+            self._num_iter += self._ascent.evaluation_count
+            self.objective_value_history.extend(self._ascent.objective_value_history)
+            value = self._ascent.optimal_value
+            if self._best_value is None or value > self._best_value:
+                self._best_value = value
+                self._best_solution = self._ascent.optimal_solution
+
+            if not self._ascent.converged:
+                break
+            if self.restarts_completed >= self.max_restarts:
+                self.converged = True
+                self.stopping_reason = "restart_limit" if self.restarts_completed else self._ascent.stopping_reason
+                return
+            if self._num_iter >= max_iter:
+                break
+
+            pots = [pot for crucible in initial_solution for pot in crucible.pots]
+            rng.shuffle(pots)
+            shuffled_pots = iter(pots)
+            start = [Crucible(list(islice(shuffled_pots, len(crucible.pots)))) for crucible in initial_solution]
+            self.restarts_completed += 1
+            self._num_iter += 1
+            remaining = max_iter - self._num_iter
+
+        self.stopping_reason = "budget_exhausted"
+        warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
