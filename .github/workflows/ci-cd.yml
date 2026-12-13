@@ -131,18 +131,20 @@ jobs:
         run: |
           poetry config repositories.test-pypi https://test.pypi.org/legacy/
           poetry config pypi-token.test-pypi "${{ secrets.TEST_PYPI_API_TOKEN }}"
-          poetry build
           poetry publish --repository test-pypi
-    
-      - uses: actions/checkout@v4
-      - name: Check published to Test PyPI
-      # extra index url is needed to make sure that dependencies 
-      # can be installed if they do not exist in test pypi  
+
+      - name: Verify the release wheel on Test PyPI
+        if: steps.release.outputs.released == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
-          pip install \
-          --index-url https://test.pypi.org/simple/ \
-          --extra-index-url https://pypi.org/simple \
-          smelter_optimisation
+          download_dir="$(mktemp -d)"
+          python -m pip download --no-deps --only-binary=:all: \
+            --index-url https://test.pypi.org/simple/ \
+            --dest "$download_dir" "smelter_optimisation==$RELEASE_VERSION"
+          wheel="$(find "$download_dir" -maxdepth 1 -name '*.whl' -print)"
+          cmp "$wheel" "dist/${wheel##*/}"
+          python -m pip install "$wheel"
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
