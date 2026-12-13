@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+
+{% block announce %}
+  Package version: {{ config.extra.package_version | e }}
+  &middot; Source revision: {{ config.extra.source_revision | e }}
+{% endblock %}
