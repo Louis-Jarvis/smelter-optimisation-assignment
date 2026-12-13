@@ -2,15 +2,20 @@ site_name: Smelter Optimisation Assignment
 
 theme:
   name: "material"
+  custom_dir: overrides
 
 nav:
   - Home: index.md
+  - Architecture: architecture.md
   - API Reference:
     - Solver: api_reference/solver.md
     - Models: api_reference/models.md
     - Neighbourhood Rule: api_reference/neighbourhood.md
     - Utils: api_reference/utils.md
   
+hooks:
+  - docs_hooks/build_metadata.py
+
 plugins:
 - mkdocstrings:
     handlers:
@@ -29,7 +34,11 @@ markdown_extensions:
       pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.snippets
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 
 extra_javascript:
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
