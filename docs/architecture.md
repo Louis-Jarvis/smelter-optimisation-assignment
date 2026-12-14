@@ -55,3 +55,22 @@ every arrangement up to exchanging the two crucibles. The highest total is
 `{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
 arrangement in 17 candidate evaluations and steepest ascent reaches the
 second in 18. Each count includes the final scan for further improvements.
+
+## How a swap is made
+
+A swap records two pot positions in different crucibles. The same swap can be
+applied to the latest arrangement each time the solver checks it. For a saved
+solution, the changed crucibles get new contents; the other crucibles can be
+safely shared because the saved contents cannot be changed in place.
+
+```mermaid
+flowchart LR
+    A["Current arrangement"] --> M["Choose two pot positions"]
+    M --> S["Swap the two pots"]
+    S --> N["New arrangement"]
+    A --> U["Unchanged crucibles"]
+    U --> N
+```
+
+The swap rule checks each pair of different crucibles once. For the bundled
+arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
