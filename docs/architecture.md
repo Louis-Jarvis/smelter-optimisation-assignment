@@ -19,7 +19,8 @@ flowchart TD
     Steepest -->|commits best swap after a scan| Shared
     Shared -->|generates candidates| Swap["neighbourhood_rule.SwapTwoPotsRule"]
     Swap -->|swaps pots across crucibles| Models
-    Shared -->|scores each crucible| Value["utils.calc_crucible_value"]
+    Shared -->|scores arrangements| Objective["ObjectiveFunction"]
+    Objective -->|default rule| Value["QualityObjective"]
     Quality["quality.csv"] -->|supplies thresholds and prices| Value
     Value -->|uses pot composition| Models
 ```
@@ -28,7 +29,8 @@ flowchart TD
    [pots and crucibles](api_reference/models.md).
 2. The [solvers](api_reference/solver.md) request candidates from the
    [swap neighbourhood](api_reference/neighbourhood.md) and score each candidate
-   by summing its crucible values, using thresholds and prices from `quality.csv`.
+   with a scoring rule. The default adds crucible values using thresholds and prices
+   from `quality.csv`.
 3. Next ascent takes the first swap that improves the score beyond the configured
    tolerance. Steepest ascent scans the full neighbourhood and takes the highest
    scoring improving swap, using the first occurrence to break ties.
@@ -38,7 +40,7 @@ flowchart TD
    evaluation zero with the initial arrangement's score.
 5. The restart solver starts another next-ascent run after local convergence
    if its restart limit and budget allow. Each shuffled starting score uses
-   one evaluation. The solver combines all scores into one best-so-far curve
+   no candidate evaluations. The solver combines all scores into one best-so-far curve
    and retains the best arrangement across runs.
 
 ## Worked example with an exact optimum
@@ -55,3 +57,28 @@ every arrangement up to exchanging the two crucibles. The highest total is
 `{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
 arrangement in 17 candidate evaluations and steepest ascent reaches the
 second in 18. Each count includes the final scan for further improvements.
+
+## How the solver scores an arrangement
+
+A scoring rule tells the solver what “better” means. The usual rule looks up the
+price for each crucible and adds those prices. A different rule can score the
+whole arrangement instead; the solver still follows the same search steps.
+
+```mermaid
+flowchart LR
+    A["Starting arrangement"] --> S["Solver tries a swap"]
+    S --> O["Scoring rule"]
+    O --> C{"Better score?"}
+    C -->|Yes| K["Keep the improvement"]
+    C -->|No| S
+```
+
+The default quality rule keeps the existing treatment of the first price row:
+that row is skipped and a crucible that qualifies for no other row scores zero.
+The original assignment still needs to confirm whether that row is payable.
+Thresholds include the existing numerical tolerance. The solver rejects scores
+that are not finite numbers.
+
+Pass a custom scoring rule to any solver using its `objective` argument. A rule
+that can score each crucible separately can use `AdditiveObjectiveFunction`;
+a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
