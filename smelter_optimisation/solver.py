@@ -14,9 +14,10 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 from smelter_optimisation.config import TOL
+from smelter_optimisation.evaluation import AdditiveEvaluator
 from smelter_optimisation.models import Crucible, Solution
-from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule
-from smelter_optimisation.objective import ObjectiveFunction, QualityObjective
+from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
+from smelter_optimisation.objective import AdditiveObjectiveFunction, ObjectiveFunction, QualityObjective
 from smelter_optimisation.plotting import plot_best_so_far
 
 logger = logging.getLogger(__name__)
@@ -178,7 +179,9 @@ class _AscentSolver(_SolverWithResults):
         verbose: bool = False,
         *,
         objective: ObjectiveFunction | None = None,
+        incremental: bool = True,
     ) -> None:
+        self.incremental = incremental
         self.objective = objective if objective is not None else QualityObjective()
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
@@ -234,8 +237,8 @@ class _AscentSolver(_SolverWithResults):
         )
 
     @staticmethod
-    def _score(score, solution) -> float:
-        value = float(score(solution))
+    def _score(value) -> float:
+        value = float(value)
         if not isfinite(value):
             raise ValueError("Objective scores must be finite")
         return value
@@ -247,7 +250,13 @@ class _AscentSolver(_SolverWithResults):
         )
         self._best_solution = active_solution
         score = self.objective.evaluate
-        active_value = best_value = self._best_value = self._score(score, initial_solution)
+        evaluator = None
+        if (self.incremental and isinstance(self.objective, AdditiveObjectiveFunction)
+                and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+                and type(self.neighbourhood_rule) is SwapTwoPotsRule):
+            evaluator = AdditiveEvaluator(_snapshot(initial_solution), self.objective)
+        initial_value = evaluator.value if evaluator is not None else score(initial_solution)
+        active_value = best_value = self._best_value = self._score(initial_value)
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
@@ -256,22 +265,32 @@ class _AscentSolver(_SolverWithResults):
             move = None
             move_value = active_value
             move_index = None
-            for neighbour in self.neighbourhood_rule.generate_neighbours(active_solution):
+            move_changes = None
+            candidates = (self.neighbourhood_rule.generate_moves(evaluator.solution) if evaluator is not None
+                          else self.neighbourhood_rule.generate_neighbours(active_solution))
+            for candidate in candidates:
                 if self._num_iter >= max_iter:
                     move = None
                     break
 
-                value = self._score(score, neighbour)
+                changes = None
+                if evaluator is not None:
+                    value, changes = evaluator.score(candidate)
+                    value = self._score(value)
+                else:
+                    value = self._score(score(candidate))
                 self._num_iter += 1
                 if record_history:
                     self.objective_value_history.append(value)
 
                 if value > best_value:
-                    self._best_solution = neighbour
+                    self._best_solution = (list(candidate.apply(evaluator.solution))
+                                           if evaluator is not None else candidate)
                     best_value = self._best_value = value
 
                 if value - active_value > TOL and value > move_value:
-                    move = neighbour
+                    move = candidate
+                    move_changes = changes
                     move_value = value
                     move_index = self._num_iter
                 accepted = self._first_improvement and move_index == self._num_iter
@@ -294,7 +313,12 @@ class _AscentSolver(_SolverWithResults):
                 break
             if self.verbose:
                 logger.info("Accept Swap: current best fx: %.4f", move_value)
-            active_solution, active_value = move, move_value
+            if evaluator is not None:
+                evaluator.accept(move, move_changes)
+                active_solution = list(evaluator.solution)
+            else:
+                active_solution = move
+            active_value = move_value
             self._final_solution, self._final_value = active_solution, active_value
             self._acceptances.append(AcceptanceEvent(move_index, move_value))
 
@@ -349,9 +373,10 @@ class RandomRestartSolver(_SolverWithResults):
         verbose: bool = False,
         *,
         objective: ObjectiveFunction | None = None,
+        incremental: bool = True,
     ) -> None:
         super().__init__()
-        self._ascent = NextAscentSolver(neighbourhood, verbose, objective=objective)
+        self._ascent = NextAscentSolver(neighbourhood, verbose, objective=objective, incremental=incremental)
         self.max_restarts = max_restarts
         self.seed = seed
         self.restarts_completed = 0

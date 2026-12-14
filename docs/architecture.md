@@ -101,3 +101,25 @@ flowchart LR
 
 The swap rule checks each pair of different crucibles once. For the bundled
 arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
+
+## How the solver avoids rescoring every crucible
+
+For a scoring rule that adds independent crucible values, the solver remembers
+those values for the current arrangement. A swap changes only two crucibles, so
+it recalculates those two values and combines them with the remembered values.
+When the solver accepts the swap, it updates those two saved values. Rules that
+need the entire arrangement continue to use the full calculation.
+
+```mermaid
+flowchart LR
+    A["Current crucible values"] --> B["Try a swap"]
+    B --> C["Recalculate two values"]
+    C --> D{"Accept swap?"}
+    D -->|Yes| E["Update the two saved values"]
+    D -->|No| A
+    E --> A
+```
+
+The final total is summed in the same order as the full calculation, which
+avoids accumulating rounding differences across accepted swaps. Pass
+`incremental=False` to compare against full scoring.
