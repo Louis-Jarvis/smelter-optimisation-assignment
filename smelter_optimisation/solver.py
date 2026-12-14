@@ -9,6 +9,7 @@ from itertools import islice
 from math import isfinite
 from random import Random
 from time import perf_counter
+from typing import Callable
 
 import numpy as np
 from matplotlib import pyplot as plt
@@ -61,6 +62,11 @@ class RestartSummary:
     evaluation_at_start: int
     accepted_move_count: int
     stopping_reason: str
+    cumulative_elapsed_seconds: float = 0.0
+    initial_solution: Solution | None = None
+    final_solution: Solution | None = None
+    best_value: float | None = None
+    cumulative_best_value: float | None = None
 
 
 @dataclass(frozen=True)
@@ -260,7 +266,7 @@ class _AscentSolver(_SolverWithResults):
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
-        while self._num_iter < max_iter:
+        while max_iter is None or self._num_iter < max_iter:
             logger.info("New neighbourhood")
             move = None
             move_value = active_value
@@ -269,7 +275,7 @@ class _AscentSolver(_SolverWithResults):
             candidates = (self.neighbourhood_rule.generate_moves(evaluator.solution) if evaluator is not None
                           else self.neighbourhood_rule.generate_neighbours(active_solution))
             for candidate in candidates:
-                if self._num_iter >= max_iter:
+                if max_iter is not None and self._num_iter >= max_iter:
                     move = None
                     break
 
@@ -413,19 +419,19 @@ class SweepNextAscentSolver(_AscentSolver):
 
 
 class RandomRestartSolver(_SolverWithResults):
-    """Run next ascent from the initial arrangement and additional shuffled starts.
+    """Run a chosen ascent solver from one or more reproducible starts.
 
     Args:
-        neighbourhood: Rule to generate neighbouring arrangements.
-        max_restarts: Maximum number of additional starts.
+        neighbourhood: Rule used by the default next-ascent solver.
+        max_restarts: Number of random starts after the first start.
         seed: Seed reset at the start of each optimisation.
-        verbose: Log accepted swaps when true.
-
-    Attributes:
-        restarts_completed: Number of additional starts scored.
-        stopping_reason: "restart_limit" when all allowed starts converge,
-            "budget_exhausted" when the budget ends the search, or the next-ascent
-            stopping reason when zero restarts are allowed.
+        verbose: Log accepted swaps for the default solver.
+        objective: Scoring rule for the default solver.
+        incremental: Use cached scoring in the default solver when possible.
+        ascent_factory: Optional zero-argument factory for a compatible ascent solver.
+        start_policy: ``initial_then_random`` or ``random`` for all-random starts.
+        target_completed: Optional number of converged ascents; replaces max_restarts as the stopping target.
+        max_iter_per_ascent: Optional candidate-evaluation limit for each ascent.
     """
 
     def __init__(
@@ -437,82 +443,122 @@ class RandomRestartSolver(_SolverWithResults):
         *,
         objective: ObjectiveFunction | None = None,
         incremental: bool = True,
+        ascent_factory: Callable[[], SmeltingOptimisationSolver] | None = None,
+        start_policy: str = "initial_then_random",
+        target_completed: int | None = None,
+        max_iter_per_ascent: int | None = None,
     ) -> None:
         super().__init__()
-        self._ascent = NextAscentSolver(neighbourhood, verbose, objective=objective, incremental=incremental)
+        if max_restarts < 0 or (target_completed is not None and target_completed < 1):
+            raise ValueError("Restart counts must be non-negative and the completed target must be positive")
+        if ascent_factory is not None and objective is not None:
+            raise ValueError("Configure the objective in the supplied ascent factory")
+        if start_policy not in ("initial_then_random", "random"):
+            raise ValueError("Unknown start policy")
+        if max_iter_per_ascent is not None and max_iter_per_ascent < 0:
+            raise ValueError("The per-ascent evaluation limit must be non-negative")
+        self.neighbourhood = neighbourhood
+        self.verbose = verbose
+        self.objective = objective
+        self.incremental = incremental
+        self.ascent_factory = ascent_factory
+        self.start_policy = start_policy
+        self.target_completed = target_completed
+        self.max_iter_per_ascent = max_iter_per_ascent
         self.max_restarts = max_restarts
         self.seed = seed
         self.restarts_completed = 0
+        self.starts_attempted = 0
+        self.completed_ascents = 0
+
+    @staticmethod
+    def _random_start(initial_solution, rng):
+        pots = [pot for crucible in initial_solution for pot in crucible.pots]
+        rng.shuffle(pots)
+        shuffled = iter(pots)
+        return [Crucible(list(islice(shuffled, len(crucible.pots)))) for crucible in initial_solution]
 
     def optimise(
-        self, initial_solution: list[Crucible], max_iter: int = 5000, *, record_history: bool = True
+        self, initial_solution: list[Crucible], max_iter: int | None = 5000, *, record_history: bool = True
     ) -> SolverResult:
-        """Find the best arrangement within the shared candidate budget."""
+        """Run ascents within the overall and per-ascent candidate limits."""
+        if max_iter is not None and max_iter < 0:
+            raise ValueError("The evaluation limit must be non-negative")
         started = perf_counter()
         self._reset_results()
-        self.restarts_completed = 0
+        self.restarts_completed = self.starts_attempted = self.completed_ascents = 0
         rng = Random(self.seed)
-        start = initial_solution
-        summaries = []
-        records = []
-        events = []
+        summaries, records, events = [], [], []
+        first_result = None
+        last_result = None
         global_best = None
-        first_value = None
-        final_solution = None
-        final_value = None
 
         while True:
-            child_started = perf_counter()
-            self._ascent._climb(start, max_iter - self._num_iter, record_history=record_history)
-            child_elapsed = perf_counter() - child_started
-            child = self._ascent
-            run_index = len(summaries)
-            start_value = child.objective_value_history[0]
-            if first_value is None:
-                first_value = start_value
-            if global_best is None or start_value > global_best:
-                global_best = start_value
-            for record in child._records:
+            random_start = self.start_policy == "random" or self.starts_attempted > 0
+            start = self._random_start(initial_solution, rng) if random_start else initial_solution
+            ascent = (self.ascent_factory() if self.ascent_factory is not None else
+                      NextAscentSolver(self.neighbourhood, self.verbose, objective=self.objective,
+                                       incremental=self.incremental))
+            remaining = None if max_iter is None else max_iter - self._num_iter
+            limits = [limit for limit in (remaining, self.max_iter_per_ascent) if limit is not None]
+            child_limit = min(limits) if limits else None
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", message=r"Max iterations .* reached\.", category=UserWarning)
+                child = ascent.optimise(start, max_iter=child_limit, record_history=record_history)
+            if first_result is None:
+                first_result = child
+            last_result = child
+            run_index = self.starts_attempted
+            self.starts_attempted += 1
+            self.restarts_completed = self.starts_attempted - 1
+            if child.converged:
+                self.completed_ascents += 1
+            global_best = child.initial_value if global_best is None else max(global_best, child.initial_value)
+            for record in child.history:
                 global_best = max(global_best, record.candidate_value)
                 records.append(replace(record, evaluation=record.evaluation + self._num_iter,
                                        best_value=global_best, run_index=run_index))
+            global_best = max(global_best, child.best_value)
             events.extend(replace(event, evaluation=event.evaluation + self._num_iter,
-                                  run_index=run_index) for event in child._acceptances)
-            summaries.append(RestartSummary(start_value, child._final_value, child.converged,
-                                            child.evaluation_count, child_elapsed, self._num_iter,
-                                            len(child._acceptances), child.stopping_reason))
+                                  run_index=run_index) for event in child.acceptance_events)
+            summaries.append(RestartSummary(
+                child.initial_value, child.final_value, child.converged, child.evaluation_count,
+                child.elapsed_seconds, self._num_iter, child.accepted_move_count, child.stopping_reason,
+                perf_counter() - started, child.initial_solution, child.final_solution,
+                child.best_value, global_best,
+            ))
             self._num_iter += child.evaluation_count
-            self.objective_value_history.extend(child.objective_value_history)
-            if self._best_value is None or child.optimal_value > self._best_value:
-                self._best_value = child.optimal_value
-                self._best_solution = child.optimal_solution
-            final_solution, final_value = child._final_solution, child._final_value
+            self.objective_value_history.append(child.initial_value)
+            self.objective_value_history.extend(record.candidate_value for record in child.history)
+            if self._best_value is None or child.best_value > self._best_value:
+                self._best_value = child.best_value
+                self._best_solution = list(child.best_solution)
 
             if not child.converged:
-                self.stopping_reason = "budget_exhausted"
+                self.stopping_reason = child.stopping_reason
+                if child.stopping_reason == "budget_exhausted":
+                    self.stopping_reason = ("budget_exhausted" if remaining is not None and child_limit == remaining
+                                            else "per_ascent_limit")
                 break
-            if self.restarts_completed >= self.max_restarts:
+            reached_target = (self.completed_ascents >= self.target_completed if self.target_completed is not None
+                              else self.starts_attempted >= self.max_restarts + 1)
+            if reached_target:
                 self.converged = True
                 self.stopping_reason = "restart_limit" if self.restarts_completed else child.stopping_reason
                 break
-            if self._num_iter >= max_iter:
+            if max_iter is not None and self._num_iter >= max_iter:
                 self.stopping_reason = "budget_exhausted"
                 break
-            pots = [pot for crucible in initial_solution for pot in crucible.pots]
-            rng.shuffle(pots)
-            shuffled_pots = iter(pots)
-            start = [Crucible(list(islice(shuffled_pots, len(crucible.pots)))) for crucible in initial_solution]
-            self.restarts_completed += 1
 
         if self.stopping_reason == "budget_exhausted":
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
         result = SolverResult(
-            initial_solution=_snapshot(initial_solution),
-            initial_value=first_value,
+            initial_solution=first_result.initial_solution,
+            initial_value=first_result.initial_value,
             best_solution=_snapshot(self.optimal_solution),
             best_value=self.optimal_value,
-            final_solution=_snapshot(final_solution),
-            final_value=final_value,
+            final_solution=last_result.final_solution,
+            final_value=last_result.final_value,
             history=tuple(records),
             acceptance_events=tuple(events),
             evaluation_count=self.evaluation_count,
@@ -525,8 +571,12 @@ class RandomRestartSolver(_SolverWithResults):
         result = replace(result, elapsed_seconds=perf_counter() - started, metadata=(
             ("algorithm", type(self).__name__), ("max_iter", max_iter), ("seed", self.seed),
             ("max_restarts", self.max_restarts), ("record_history", record_history),
-            ("neighbourhood", type(self._ascent.neighbourhood_rule).__name__),
-            ("objective", type(self._ascent.objective).__name__),
+            ("start_policy", self.start_policy), ("starts_attempted", self.starts_attempted),
+            ("completed_ascents", self.completed_ascents), ("target_completed", self.target_completed),
+            ("max_iter_per_ascent", self.max_iter_per_ascent), ("ascent", type(ascent).__name__),
+            ("neighbourhood", type(self.neighbourhood).__name__),
+            ("objective", type(self.objective).__name__ if self.objective is not None else
+             ("factory-defined" if self.ascent_factory is not None else "QualityObjective")),
         ))
         self.result = result
         return result
