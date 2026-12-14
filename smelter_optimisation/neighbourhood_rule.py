@@ -1,18 +1,44 @@
-"""Classes to generate solutions adjascent to the current pot arrangement."""
+"""Generate neighbouring arrangements by swapping pots."""
 
 from __future__ import annotations
 
-import logging
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Any, Generator
+from dataclasses import dataclass
 
-from numpy.typing import NDArray
+import numpy as np
 
-from smelter_optimisation.config import NUM_CRUCIBLES, POTS_PER_CRUCIBLE
-from smelter_optimisation.models import Solution
+from smelter_optimisation.models import Crucible, Solution
 
-logger = logging.getLogger(__name__)
+
+def _size(group):
+    return len(group.pots) if isinstance(group, Crucible) else len(group)
+
+
+@dataclass(frozen=True)
+class SwapMove:
+    """A swap between two pot positions in different crucibles."""
+
+    crucible_a: int
+    pot_a: int
+    crucible_b: int
+    pot_b: int
+
+    def apply(self, solution):
+        """Return the arrangement after applying this swap to the current state."""
+        a, i, b, j = self.crucible_a, self.pot_a, self.crucible_b, self.pot_b
+        if a < 0 or i < 0 or j < 0 or a >= b or b >= len(solution):
+            raise ValueError("A swap needs two different crucibles and valid pot positions")
+        if i >= _size(solution[a]) or j >= _size(solution[b]):
+            raise ValueError("A pot position is outside its crucible")
+        if isinstance(solution, np.ndarray):
+            result = deepcopy(solution) if solution.dtype.hasobject else solution.copy()
+            result[a][i], result[b][j] = result[b][j], result[a][i]
+            return result
+        legacy = not isinstance(solution, Solution)
+        current = Solution(solution, pots_per_crucible=None) if legacy else solution
+        result = current._swapped(a, i, b, j)
+        return list(result) if legacy else result
 
 
 class NeighbourhoodRule(ABC):
@@ -20,41 +46,41 @@ class NeighbourhoodRule(ABC):
 
     @abstractmethod
     def generate_neighbours(self, current_solution):
-        pass
+        """Yield arrangements adjacent to the current one."""
 
 
 class SwapTwoPotsRule(NeighbourhoodRule):
-    """Generates neighbouring solutions by swapping two pots from different crucibles.
+    """Generate swaps between distinct crucibles in a stable order.
 
     Args:
-        num_crucibles (int, optional): number of crucibles. Defaults to NUM_CRUCIBLES.
-        pots_per_crucible (int, optional): number of pots in each crucible.
-            Defaults to POTS_PER_CRUCIBLE.
+        num_crucibles: Optional number of leading crucibles to include.
+        pots_per_crucible: Optional number of leading pots per crucible to include.
     """
 
-    #TODO get rid of these arguments
-    def __init__(self, num_crucibles: int = NUM_CRUCIBLES, pots_per_crucible: int = POTS_PER_CRUCIBLE) -> None:
+    def __init__(self, num_crucibles: int | None = None, pots_per_crucible: int | None = None) -> None:
         self.num_crucibles = num_crucibles
         self.pots_per_crucible = pots_per_crucible
 
-    def generate_neighbours(self, current_solution: NDArray[Any]) -> Generator[NDArray[Any]]:
-        """Generate a series of neighbours around a solution by swapping two pots.
+    def generate_moves(self, solution):
+        """Yield each unordered pair of crucibles and pot positions once."""
+        count = len(solution) if self.num_crucibles is None else self.num_crucibles
+        if count < 0 or count > len(solution):
+            raise ValueError("The number of crucibles exceeds the arrangement")
+        sizes = [_size(solution[index]) for index in range(count)]
+        if self.pots_per_crucible is not None:
+            if self.pots_per_crucible < 0 or any(size < self.pots_per_crucible for size in sizes):
+                raise ValueError("The number of pots exceeds a crucible")
+            sizes = [self.pots_per_crucible] * count
+        for a in range(count):
+            for b in range(a + 1, count):
+                for i in range(sizes[a]):
+                    for j in range(sizes[b]):
+                        yield SwapMove(a, i, b, j)
 
-        Args:
-            current_solution (NDArray[Any]): current array.
-
-        Returns:
-            Generator[NDArray[Any]]: array with two pots swapped.
-        """
-        if isinstance(current_solution, Solution):
-            current_solution = list(current_solution)
-        for crucible_1 in range(self.num_crucibles):
-            for crucible_2 in range(crucible_1 + 1, self.num_crucibles):
-                for pot_1 in range(self.pots_per_crucible):
-                    for pot_2 in range(self.pots_per_crucible):
-                        swapped_array = deepcopy(current_solution)
-                        logger.info("pot %d, crucible %d <-> pot %d, crucible %d", pot_1, crucible_1, pot_2, crucible_2)
-                        temp = swapped_array[crucible_1][pot_1]
-                        swapped_array[crucible_1][pot_1] = swapped_array[crucible_2][pot_2]
-                        swapped_array[crucible_2][pot_2] = temp
-                        yield swapped_array
+    def generate_neighbours(self, current_solution):
+        """Yield a fresh arrangement for each swap."""
+        legacy = not isinstance(current_solution, (Solution, np.ndarray))
+        current = Solution(current_solution, pots_per_crucible=None) if legacy else current_solution
+        for move in self.generate_moves(current):
+            result = move.apply(current)
+            yield list(result) if legacy else result

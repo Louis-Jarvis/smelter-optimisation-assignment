@@ -82,3 +82,22 @@ that are not finite numbers.
 Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
+
+## How a swap is made
+
+A swap records two pot positions in different crucibles. The same swap can be
+applied to the latest arrangement each time the solver checks it. For a saved
+solution, the changed crucibles get new contents; the other crucibles can be
+safely shared because the saved contents cannot be changed in place.
+
+```mermaid
+flowchart LR
+    A["Current arrangement"] --> M["Choose two pot positions"]
+    M --> S["Swap the two pots"]
+    S --> N["New arrangement"]
+    A --> U["Unchanged crucibles"]
+    U --> N
+```
+
+The swap rule checks each pair of different crucibles once. For the bundled
+arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
