@@ -10,6 +10,7 @@ from typing import Any, Generator
 from numpy.typing import NDArray
 
 from smelter_optimisation.config import NUM_CRUCIBLES, POTS_PER_CRUCIBLE
+from smelter_optimisation.models import Solution
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,8 @@ class SwapTwoPotsRule(NeighbourhoodRule):
         Returns:
             Generator[NDArray[Any]]: array with two pots swapped.
         """
+        if isinstance(current_solution, Solution):
+            current_solution = list(current_solution)
         for crucible_1 in range(self.num_crucibles):
             for crucible_2 in range(crucible_1 + 1, self.num_crucibles):
                 for pot_1 in range(self.pots_per_crucible):

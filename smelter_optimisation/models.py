@@ -81,3 +81,53 @@ class Crucible:
 
     def __setitem__(self, i, pot: Pot) -> None:
         self.pots[i] = pot
+
+
+class Solution:
+    """Validated arrangement whose public contents are independent snapshots.
+
+    ``expected_pot_ids`` can be supplied to check completeness against problem data.
+    Legacy mutable pots and crucibles are copied at the boundary.
+    """
+
+    def __init__(self, crucibles, *, expected_pot_ids=None, pots_per_crucible=None, crucible_sizes=None):
+        from copy import deepcopy
+
+        groups = tuple(deepcopy(list(crucibles)))
+        if not groups:
+            raise ValueError("A solution must contain at least one crucible")
+        size = pots_per_crucible if pots_per_crucible is not None else len(groups[0].pots)
+        sizes = tuple(crucible_sizes) if crucible_sizes is not None else (size,) * len(groups)
+        if len(sizes) != len(groups) or any(n <= 0 for n in sizes) or any(
+            len(group.pots) != n for group, n in zip(groups, sizes)
+        ):
+            raise ValueError("All crucibles must have the required number of pots")
+        ids = [pot.index for group in groups for pot in group.pots]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Pot identifiers must be unique")
+        if expected_pot_ids is not None and set(ids) != set(expected_pot_ids):
+            raise ValueError("Arrangement does not match the expected pot identifiers")
+        self._crucibles = groups
+
+    @property
+    def crucibles(self):
+        """Return a copy so callers cannot mutate the stored snapshot."""
+        from copy import deepcopy
+
+        return deepcopy(self._crucibles)
+
+    def __iter__(self):
+        return iter(self.crucibles)
+
+    def __len__(self):
+        return len(self._crucibles)
+
+    def __getitem__(self, index):
+        return self.crucibles[index]
+
+    def __eq__(self, other):
+        if isinstance(other, Solution):
+            return self._crucibles == other._crucibles
+        if isinstance(other, (list, tuple)):
+            return list(self._crucibles) == list(other)
+        return NotImplemented

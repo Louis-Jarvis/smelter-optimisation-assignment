@@ -3,13 +3,14 @@
 import logging
 import warnings
 from abc import ABC, abstractmethod
+from copy import deepcopy
 from itertools import islice
 from random import Random
 
 import numpy as np
 
 from smelter_optimisation.config import TOL
-from smelter_optimisation.models import Crucible
+from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule
 from smelter_optimisation.utils import calc_crucible_value
 
@@ -62,6 +63,11 @@ class _SolverWithResults(SmeltingOptimisationSolver):
     def best_so_far_history(self) -> tuple[float, ...]:
         """Best score after each evaluation, including the starting score at zero."""
         return tuple(np.maximum.accumulate(self.objective_value_history))
+
+    @property
+    def best_solution(self) -> Solution:
+        """Return a protected snapshot of the best arrangement."""
+        return Solution(self.optimal_solution, crucible_sizes=[len(c.pots) for c in self.optimal_solution])
 
     @property
     def optimal_solution(self) -> list[Crucible]:
@@ -147,7 +153,10 @@ class _AscentSolver(_SolverWithResults):
 
     def _climb(self, initial_solution: list[Crucible], max_iter: int) -> None:
         self._reset_results()
-        active_solution = self._best_solution = initial_solution
+        active_solution = (
+            list(initial_solution) if isinstance(initial_solution, Solution) else deepcopy(initial_solution)
+        )
+        self._best_solution = active_solution
         active_value = best_value = self._best_value = _calculate_objective_value(initial_solution)
         self.objective_value_history = [active_value]
 
