@@ -5,10 +5,13 @@ There are 51 pots altogether and these are poured into 17 crucibles.
 Most importantly composition of each crucible determines the price that it will fetched.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import List
 
 import numpy as np
+
+from smelter_optimisation.config import POTS_PER_CRUCIBLE
 
 
 @dataclass
@@ -84,23 +87,27 @@ class Crucible:
 
 
 class Solution:
-    """Validated arrangement whose public contents are independent snapshots.
+    """A validated arrangement that protects its pots from mutation.
 
-    ``expected_pot_ids`` can be supplied to check completeness against problem data.
-    Legacy mutable pots and crucibles are copied at the boundary.
+    Args:
+        crucibles: Groups of pots to copy into the solution.
+        expected_pot_ids: Optional complete set of pot identifiers.
+        pots_per_crucible: Required group size; ``None`` accepts legacy shapes.
+
+    Examples:
+        >>> pots = [Pot(i, 99, 1) for i in range(3)]
+        >>> solution = Solution([Crucible(pots)])
+        >>> len(solution)
+        1
     """
 
-    def __init__(self, crucibles, *, expected_pot_ids=None, pots_per_crucible=None, crucible_sizes=None):
-        from copy import deepcopy
-
+    def __init__(self, crucibles, *, expected_pot_ids=None, pots_per_crucible=POTS_PER_CRUCIBLE):
         groups = tuple(deepcopy(list(crucibles)))
         if not groups:
             raise ValueError("A solution must contain at least one crucible")
-        size = pots_per_crucible if pots_per_crucible is not None else len(groups[0].pots)
-        sizes = tuple(crucible_sizes) if crucible_sizes is not None else (size,) * len(groups)
-        if len(sizes) != len(groups) or any(n <= 0 for n in sizes) or any(
-            len(group.pots) != n for group, n in zip(groups, sizes)
-        ):
+        if any(not group.pots for group in groups):
+            raise ValueError("Crucibles must contain pots")
+        if pots_per_crucible is not None and any(len(group.pots) != pots_per_crucible for group in groups):
             raise ValueError("All crucibles must have the required number of pots")
         ids = [pot.index for group in groups for pot in group.pots]
         if len(ids) != len(set(ids)):
@@ -112,8 +119,6 @@ class Solution:
     @property
     def crucibles(self):
         """Return a copy so callers cannot mutate the stored snapshot."""
-        from copy import deepcopy
-
         return deepcopy(self._crucibles)
 
     def __iter__(self):

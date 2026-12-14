@@ -67,7 +67,7 @@ class _SolverWithResults(SmeltingOptimisationSolver):
     @property
     def best_solution(self) -> Solution:
         """Return a protected snapshot of the best arrangement."""
-        return Solution(self.optimal_solution, crucible_sizes=[len(c.pots) for c in self.optimal_solution])
+        return Solution(self.optimal_solution, pots_per_crucible=None)
 
     @property
     def optimal_solution(self) -> list[Crucible]:

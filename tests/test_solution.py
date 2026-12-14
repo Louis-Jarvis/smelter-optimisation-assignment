@@ -34,3 +34,12 @@ def test_solution_and_legacy_inputs_are_not_mutated():
         solver.optimise(legacy, max_iter=0)
     solver.optimal_solution[0].pots[0].index = -1
     assert legacy == expected
+
+
+def test_public_exports_and_legacy_shapes():
+    from smelter_optimisation import Crucible, Pot, Solution, load_initial_solution
+
+    assert len(load_initial_solution()) == 17
+    pots = [Pot(i, 99, 1) for i in range(3)]
+    solution = Solution([Crucible(pots[:1]), Crucible(pots[1:])], pots_per_crucible=None)
+    assert [len(group.pots) for group in solution] == [1, 2]
