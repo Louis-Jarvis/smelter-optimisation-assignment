@@ -2,10 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from smelter_optimisation.models import Crucible, Pot, Solution
+from smelter_optimisation import Crucible, Pot, Solution, load_initial_solution
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.solver import NextAscentSolver
-from smelter_optimisation.utils import load_initial_solution
 
 
 def test_solution_validates_shape_and_identity():
@@ -37,8 +36,6 @@ def test_solution_and_legacy_inputs_are_not_mutated():
 
 
 def test_public_exports_and_legacy_shapes():
-    from smelter_optimisation import Crucible, Pot, Solution, load_initial_solution
-
     assert len(load_initial_solution()) == 17
     pots = [Pot(i, 99, 1) for i in range(3)]
     solution = Solution([Crucible(pots[:1]), Crucible(pots[1:])], pots_per_crucible=None)
