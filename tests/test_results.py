@@ -1,9 +1,11 @@
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
+from smelter_optimisation.plotting import plot_best_so_far
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
 
 
@@ -72,10 +74,6 @@ def test_restart_start_is_not_charged_and_is_recorded(initial):
 
 
 def test_plot_data_includes_restart_start_events():
-    from types import SimpleNamespace
-    from unittest.mock import MagicMock
-    from smelter_optimisation.plotting import plot_best_so_far
-
     result = SimpleNamespace(initial_value=1, history=[SimpleNamespace(evaluation=1, candidate_value=2)],
                              restart_history=[SimpleNamespace(), SimpleNamespace(evaluation_at_start=1, initial_value=3)])
     ax = MagicMock()

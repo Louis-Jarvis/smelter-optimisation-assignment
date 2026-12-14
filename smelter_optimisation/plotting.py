@@ -1,9 +1,10 @@
 """Headless-friendly plots of optimisation results."""
 
+from matplotlib import pyplot as plt
+
 
 def _axes(ax):
     if ax is None:
-        from matplotlib import pyplot as plt
         _, ax = plt.subplots()
     return ax
 

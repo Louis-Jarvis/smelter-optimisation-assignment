@@ -1,8 +1,13 @@
 """Compare three hill-climbing solvers on the bundled pot arrangement."""
 
 import argparse
+import sys
+
+from loguru import logger
+from matplotlib import pyplot as plt
 
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
+from smelter_optimisation.plotting import plot_best_so_far
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
 from smelter_optimisation.utils import load_initial_solution
 
@@ -12,9 +17,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--budget", type=int, default=500, help="Candidate evaluations per solver (default: 500)")
     parser.add_argument("--plot", nargs="?", const="", metavar="FILE", help="Show score curves or save to FILE")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
     args = parser.parse_args()
     if args.budget < 0:
         parser.error("--budget must be non-negative")
+
+    logger.remove()
+    logger.add(sys.stdout, level=args.log_level, format="{message}")
 
     initial_solution = load_initial_solution()
     neighbourhood = SwapTwoPotsRule()
@@ -27,7 +36,7 @@ def main() -> None:
     for label, solver in runs:
         result = solver.optimise(initial_solution, max_iter=args.budget)
         results.append((label, result))
-        print(
+        logger.info(
             f"{label}\n"
             f"  Starting value: ${result.initial_value:.2f}\n"
             f"  Best value found: ${result.best_value:.2f}\n"
@@ -37,11 +46,7 @@ def main() -> None:
         )
 
     if args.plot is not None:
-        import matplotlib.pyplot as plt
-
         fig, ax = plt.subplots()
-        from smelter_optimisation.plotting import plot_best_so_far
-
         for label, result in results:
             plot_best_so_far(result, ax)
             ax.lines[-1].set_label(label)

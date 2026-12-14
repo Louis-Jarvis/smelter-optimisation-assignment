@@ -10,10 +10,12 @@ from random import Random
 from time import perf_counter
 
 import numpy as np
+from matplotlib import pyplot as plt
 
 from smelter_optimisation.config import TOL
 from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule
+from smelter_optimisation.plotting import plot_best_so_far
 from smelter_optimisation.utils import calc_crucible_value
 
 logger = logging.getLogger(__name__)
@@ -170,10 +172,6 @@ class _SolverWithResults(SmeltingOptimisationSolver):
 
     def plot_objective(self) -> None:
         """Show the best score. Retained for existing callers."""
-        from matplotlib import pyplot as plt
-
-        from smelter_optimisation.plotting import plot_best_so_far
-
         plot_best_so_far(self.result)
         plt.show()
 
@@ -225,11 +223,19 @@ class _AscentSolver(_SolverWithResults):
 
     def _result(self, initial_solution, elapsed):
         return SolverResult(
-            _snapshot(initial_solution), self.objective_value_history[0],
-            _snapshot(self.optimal_solution), self.optimal_value,
-            _snapshot(self._final_solution), self._final_value,
-            tuple(self._records), tuple(self._acceptances), self.evaluation_count,
-            len(self._acceptances), self.stopping_reason, self.converged, elapsed,
+            initial_solution=_snapshot(initial_solution),
+            initial_value=self.objective_value_history[0],
+            best_solution=_snapshot(self.optimal_solution),
+            best_value=self.optimal_value,
+            final_solution=_snapshot(self._final_solution),
+            final_value=self._final_value,
+            history=tuple(self._records),
+            acceptance_events=tuple(self._acceptances),
+            evaluation_count=self.evaluation_count,
+            accepted_move_count=len(self._acceptances),
+            stopping_reason=self.stopping_reason,
+            converged=self.converged,
+            elapsed_seconds=elapsed,
         )
 
     def _climb(self, initial_solution: list[Crucible], max_iter: int, *, record_history: bool = True) -> None:
@@ -407,10 +413,22 @@ class RandomRestartSolver(_SolverWithResults):
 
         if self.stopping_reason == "budget_exhausted":
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
-        result = SolverResult(_snapshot(initial_solution), first_value, _snapshot(self.optimal_solution),
-                            self.optimal_value, _snapshot(final_solution), final_value, tuple(records),
-                            tuple(events), self.evaluation_count, len(events), self.stopping_reason,
-                            self.converged, 0.0, tuple(summaries))
+        result = SolverResult(
+            initial_solution=_snapshot(initial_solution),
+            initial_value=first_value,
+            best_solution=_snapshot(self.optimal_solution),
+            best_value=self.optimal_value,
+            final_solution=_snapshot(final_solution),
+            final_value=final_value,
+            history=tuple(records),
+            acceptance_events=tuple(events),
+            evaluation_count=self.evaluation_count,
+            accepted_move_count=len(events),
+            stopping_reason=self.stopping_reason,
+            converged=self.converged,
+            elapsed_seconds=0.0,
+            restart_history=tuple(summaries),
+        )
         result = replace(result, elapsed_seconds=perf_counter() - started, metadata=(
             ("algorithm", type(self).__name__), ("max_iter", max_iter), ("seed", self.seed),
             ("max_restarts", self.max_restarts), ("record_history", record_history),

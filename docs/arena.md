@@ -40,3 +40,9 @@ the solver has yet to improve on its best recorded result.
 
 See [Package Architecture](architecture.md) for the search loop and a worked
 example with an exact optimum.
+
+## Output verbosity
+
+The arena writes its summaries after each solver finishes, outside the measured solver time.
+Use `--log-level WARNING` to suppress the summaries, or `--log-level INFO` (the default)
+to show them. This setting controls arena output; the solvers use Python's standard logging.
