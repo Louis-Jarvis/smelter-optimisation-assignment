@@ -123,3 +123,28 @@ flowchart LR
 The final total is summed in the same order as the full calculation, which
 avoids accumulating rounding differences across accepted swaps. Pass
 `incremental=False` to compare against full scoring.
+
+## How sweep next ascent works
+
+The sweep solver checks swaps in a fixed order. When a swap improves the
+current arrangement, it keeps the improvement and checks the next swap against
+the updated arrangement. After reaching the end, it starts another sweep. A
+complete sweep without an improvement shows that no single swap can improve
+the current arrangement; it does not prove the global best has been found.
+
+```mermaid
+flowchart TD
+    A["Start a sweep"] --> B["Check the next swap"]
+    B --> C{"Does it improve the score?"}
+    C -->|Yes| D["Keep the new arrangement"]
+    C -->|No| E{"More swaps?"}
+    D --> E
+    E -->|Yes| B
+    E -->|No, an improvement was found| A
+    E -->|No improvement in the sweep| F["Stop at a local optimum"]
+```
+
+The evaluation limit can stop a sweep early. In that case, the result reports
+that the limit was reached rather than claiming a local optimum. Set
+`max_iter=None` to let this solver continue until it completes a sweep with no
+improvement.

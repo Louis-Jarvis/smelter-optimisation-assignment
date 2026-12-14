@@ -8,7 +8,12 @@ from matplotlib import pyplot as plt
 
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.plotting import plot_best_so_far
-from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
+from smelter_optimisation.solver import (
+    NextAscentSolver,
+    RandomRestartSolver,
+    SteepestAscentSolver,
+    SweepNextAscentSolver,
+)
 from smelter_optimisation.utils import load_initial_solution
 
 
@@ -30,6 +35,7 @@ def main() -> None:
     runs = (
         ("Next ascent", NextAscentSolver(neighbourhood)),
         ("Steepest ascent", SteepestAscentSolver(neighbourhood)),
+        ("Sweep next ascent", SweepNextAscentSolver(neighbourhood)),
         ("Next ascent with random restarts", RandomRestartSolver(neighbourhood, seed=0)),
     )
     results = []

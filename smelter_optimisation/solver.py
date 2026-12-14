@@ -349,6 +349,69 @@ class SteepestAscentSolver(_AscentSolver):
     """
 
 
+class SweepNextAscentSolver(_AscentSolver):
+    """Accept improvements immediately and continue with the next swap."""
+
+    def _climb(self, initial_solution, max_iter, *, record_history=True):
+        self._reset_results()
+        active = _snapshot(initial_solution)
+        score = self.objective.evaluate
+        evaluator = None
+        if (self.incremental and isinstance(self.objective, AdditiveObjectiveFunction)
+                and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+                and type(self.neighbourhood_rule) is SwapTwoPotsRule):
+            evaluator = AdditiveEvaluator(active, self.objective)
+        active_value = self._score(evaluator.value if evaluator is not None else score(active))
+        self._best_solution = list(active)
+        self._best_value = active_value
+        self._final_solution, self._final_value = list(active), active_value
+        self.objective_value_history = [active_value]
+
+        while max_iter is None or self._num_iter < max_iter:
+            improved = False
+            for move in self.neighbourhood_rule.generate_moves(active):
+                if max_iter is not None and self._num_iter >= max_iter:
+                    self.stopping_reason = "budget_exhausted"
+                    return
+                changes = None
+                if evaluator is not None:
+                    value, changes = evaluator.score(move)
+                    value = self._score(value)
+                    candidate = None
+                else:
+                    candidate = move.apply(active)
+                    value = self._score(score(candidate))
+                self._num_iter += 1
+                if record_history:
+                    self.objective_value_history.append(value)
+                accepted = value - active_value > TOL
+                if accepted:
+                    if evaluator is not None:
+                        evaluator.accept(move, changes)
+                        active = evaluator.solution
+                    else:
+                        active = candidate
+                    active_value = value
+                    self._final_solution, self._final_value = list(active), value
+                    self._acceptances.append(AcceptanceEvent(self._num_iter, value))
+                    if self.verbose:
+                        logger.info("Accept Swap: current best fx: %.4f", value)
+                    improved = True
+                if value > self._best_value:
+                    self._best_value = value
+                    best = active if accepted else (candidate if candidate is not None else move.apply(active))
+                    self._best_solution = list(best)
+                if record_history:
+                    self._records.append(CandidateRecord(
+                        self._num_iter, value, active_value, self._best_value, accepted,
+                    ))
+            if not improved:
+                self.converged = True
+                self.stopping_reason = "local_optimum"
+                return
+        self.stopping_reason = "budget_exhausted"
+
+
 class RandomRestartSolver(_SolverWithResults):
     """Run next ascent from the initial arrangement and additional shuffled starts.
 
