@@ -148,3 +148,25 @@ The evaluation limit can stop a sweep early. In that case, the result reports
 that the limit was reached rather than claiming a local optimum. Set
 `max_iter=None` to let this solver continue until it completes a sweep with no
 improvement.
+
+## When the solver can skip a rejected swap
+
+A rejected swap affects only two crucibles. If neither crucible has changed and
+its scoring rule is deterministic and additive, that swap still cannot improve
+the current arrangement. The sweep solver can remember that rejection and skip
+it on a later sweep. When either crucible changes, it checks the swap again.
+
+```mermaid
+flowchart TD
+    A["Previously rejected swap"] --> B{"Have either crucible changed?"}
+    B -->|No| C["Skip the swap"]
+    B -->|Yes| D["Score the swap again"]
+```
+
+Set `prune_rejections=True` to enable this optional behavior. It requires the
+standard swap rule, incremental scoring and a deterministic additive scoring
+rule; custom rules must explicitly declare `deterministic = True` on their
+class. The rule and its configuration must remain fixed during a run. Skipped
+moves do not count as candidate evaluations and are reported separately in
+`skipped_move_count`. Near the improvement tolerance, floating-point rounding
+can affect whether two otherwise equivalent searches make the same decision.

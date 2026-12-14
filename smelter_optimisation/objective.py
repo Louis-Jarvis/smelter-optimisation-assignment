@@ -34,6 +34,8 @@ class AdditiveObjectiveFunction(ObjectiveFunction):
 class QualityObjective(AdditiveObjectiveFunction):
     """Apply the bundled quality thresholds and prices to each crucible."""
 
+    deterministic = True
+
     def __init__(self, tiers=None) -> None:
         if tiers is None:
             path = resources.files("smelter_optimisation.data").joinpath("quality.csv")
