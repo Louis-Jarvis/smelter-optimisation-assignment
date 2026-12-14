@@ -5,6 +5,7 @@ There are 51 pots altogether and these are poured into 17 crucibles.
 Most importantly composition of each crucible determines the price that it will fetched.
 """
 
+from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import List
@@ -101,7 +102,13 @@ class Solution:
         1
     """
 
-    def __init__(self, crucibles, *, expected_pot_ids=None, pots_per_crucible=POTS_PER_CRUCIBLE):
+    def __init__(
+        self,
+        crucibles: Iterable[Crucible],
+        *,
+        expected_pot_ids: Iterable[int] | None = None,
+        pots_per_crucible: int | None = POTS_PER_CRUCIBLE,
+    ):
         groups = tuple(deepcopy(list(crucibles)))
         if not groups:
             raise ValueError("A solution must contain at least one crucible")
