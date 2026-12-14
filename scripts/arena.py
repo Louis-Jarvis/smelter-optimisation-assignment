@@ -1,7 +1,6 @@
 """Compare three hill-climbing solvers on the bundled pot arrangement."""
 
 import argparse
-from time import perf_counter
 
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
@@ -24,25 +23,28 @@ def main() -> None:
         ("Steepest ascent", SteepestAscentSolver(neighbourhood)),
         ("Next ascent with random restarts", RandomRestartSolver(neighbourhood, seed=0)),
     )
+    results = []
     for label, solver in runs:
-        start = perf_counter()
-        solver.optimise(initial_solution, max_iter=args.budget)
-        elapsed = perf_counter() - start
+        result = solver.optimise(initial_solution, max_iter=args.budget)
+        results.append((label, result))
         print(
             f"{label}\n"
-            f"  Starting value: ${solver.objective_value_history[0]:.2f}\n"
-            f"  Best value found: ${solver.optimal_value:.2f}\n"
-            f"  Candidate evaluations: {solver.evaluation_count}\n"
-            f"  Elapsed time: {elapsed:.3f} s\n"
-            f"  Stopping reason: {solver.stopping_reason}"
+            f"  Starting value: ${result.initial_value:.2f}\n"
+            f"  Best value found: ${result.best_value:.2f}\n"
+            f"  Candidate evaluations: {result.evaluation_count}\n"
+            f"  Elapsed time: {result.elapsed_seconds:.3f} s\n"
+            f"  Stopping reason: {result.stopping_reason}"
         )
 
     if args.plot is not None:
         import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots()
-        for label, solver in runs:
-            ax.plot(solver.best_so_far_history, label=label)
+        from smelter_optimisation.plotting import plot_best_so_far
+
+        for label, result in results:
+            plot_best_so_far(result, ax)
+            ax.lines[-1].set_label(label)
         ax.set(xlabel="Candidate evaluations", ylabel="Best value found")
         ax.legend()
         if args.plot:
