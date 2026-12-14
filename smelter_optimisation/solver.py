@@ -27,7 +27,7 @@ def _calc_delta_fx(x0, x_new, c1, c2) -> float:
 
 
 def _snapshot(crucibles):
-    return Solution(crucibles, crucible_sizes=[len(c.pots) for c in crucibles])
+    return Solution(crucibles, pots_per_crucible=None)
 
 
 @dataclass(frozen=True)
