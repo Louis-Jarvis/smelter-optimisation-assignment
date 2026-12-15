@@ -69,12 +69,12 @@ jobs:
       - name: Verify the release wheel on Test PyPI
         if: steps.release.outputs.released == 'true'
         env:
-          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           download_dir="$(mktemp -d)"
           python -m pip download --no-deps --only-binary=:all: \
             --index-url https://test.pypi.org/simple/ \
-            --dest "$download_dir" "smelter_optimisation==$RELEASE_VERSION"
+            --dest "$download_dir" "smelter_optimisation==${RELEASE_TAG#v}"
           wheel="$(find "$download_dir" -maxdepth 1 -name '*.whl' -print)"
           cmp "$wheel" "dist/${wheel##*/}"
           python -m pip install "$wheel"
