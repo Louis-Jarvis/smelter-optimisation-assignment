@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from itertools import islice
+from math import isfinite
 from random import Random
 from time import perf_counter
 
@@ -15,17 +16,12 @@ from matplotlib import pyplot as plt
 from smelter_optimisation.config import TOL
 from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule
+from smelter_optimisation.objective import ObjectiveFunction, QualityObjective
 from smelter_optimisation.plotting import plot_best_so_far
-from smelter_optimisation.utils import calc_crucible_value
+from smelter_optimisation.utils import load_quality_tiers
 
 logger = logging.getLogger(__name__)
 
-
-def _calc_delta_fx(x0, x_new, c1, c2) -> float:
-    # since the solution is additive we can calculate the change in
-    delta_1 = calc_crucible_value(x_new[c1]) - calc_crucible_value(x0[c1])
-    delta_2 = calc_crucible_value(x_new[c2]) - calc_crucible_value(x0[c2])
-    return delta_1 + delta_2
 
 
 def _snapshot(crucibles):
@@ -95,10 +91,6 @@ class SmeltingOptimisationSolver(ABC):
     @abstractmethod
     def optimise(self, initial_solution: list[Crucible]):
         pass
-
-
-def _calculate_objective_value(crucibles: list[Crucible]) -> float:
-    return np.sum([calc_crucible_value(crucible) for crucible in crucibles])
 
 
 class _SolverWithResults(SmeltingOptimisationSolver):
@@ -185,7 +177,10 @@ class _AscentSolver(_SolverWithResults):
         self,
         neighbourhood: NeighbourhoodRule,
         verbose: bool = False,
+        *,
+        objective: ObjectiveFunction | None = None,
     ) -> None:
+        self.objective = objective if objective is not None else QualityObjective(load_quality_tiers())
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
         super().__init__()
@@ -215,6 +210,7 @@ class _AscentSolver(_SolverWithResults):
         result = replace(result, elapsed_seconds=perf_counter() - started, metadata=(
             ("algorithm", type(self).__name__), ("max_iter", max_iter),
             ("neighbourhood", type(self.neighbourhood_rule).__name__), ("record_history", record_history),
+            ("objective", type(self.objective).__name__),
         ))
         self.result = result
         if self.stopping_reason == "budget_exhausted":
@@ -238,13 +234,23 @@ class _AscentSolver(_SolverWithResults):
             elapsed_seconds=elapsed,
         )
 
+    @staticmethod
+    def _score(score, solution) -> float:
+        value = float(score(solution))
+        if not isfinite(value):
+            raise ValueError("Objective scores must be finite")
+        return value
+
     def _climb(self, initial_solution: list[Crucible], max_iter: int, *, record_history: bool = True) -> None:
         self._reset_results()
         active_solution = (
             list(initial_solution) if isinstance(initial_solution, Solution) else deepcopy(initial_solution)
         )
         self._best_solution = active_solution
-        active_value = best_value = self._best_value = _calculate_objective_value(initial_solution)
+        score = self.objective.evaluate
+        active_value = self._score(score, initial_solution)
+        best_value = active_value
+        self._best_value = active_value
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
@@ -258,14 +264,15 @@ class _AscentSolver(_SolverWithResults):
                     move = None
                     break
 
-                value = _calculate_objective_value(neighbour)
+                value = self._score(score, neighbour)
                 self._num_iter += 1
                 if record_history:
                     self.objective_value_history.append(value)
 
                 if value > best_value:
                     self._best_solution = neighbour
-                    best_value = self._best_value = value
+                    best_value = value
+                    self._best_value = value
 
                 if value - active_value > TOL and value > move_value:
                     move = neighbour
@@ -344,9 +351,11 @@ class RandomRestartSolver(_SolverWithResults):
         max_restarts: int = 3,
         seed: int | None = None,
         verbose: bool = False,
+        *,
+        objective: ObjectiveFunction | None = None,
     ) -> None:
         super().__init__()
-        self._ascent = NextAscentSolver(neighbourhood, verbose)
+        self._ascent = NextAscentSolver(neighbourhood, verbose, objective=objective)
         self.max_restarts = max_restarts
         self.seed = seed
         self.restarts_completed = 0
@@ -433,6 +442,7 @@ class RandomRestartSolver(_SolverWithResults):
             ("algorithm", type(self).__name__), ("max_iter", max_iter), ("seed", self.seed),
             ("max_restarts", self.max_restarts), ("record_history", record_history),
             ("neighbourhood", type(self._ascent.neighbourhood_rule).__name__),
+            ("objective", type(self._ascent.objective).__name__),
         ))
         self.result = result
         return result

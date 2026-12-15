@@ -15,8 +15,9 @@ from importlib import resources
 
 import pandas as pd
 
-from smelter_optimisation.config import NUM_POTS, POTS_PER_CRUCIBLE, TOL
+from smelter_optimisation.config import NUM_POTS, POTS_PER_CRUCIBLE
 from smelter_optimisation.models import Crucible, Pot, Solution
+from smelter_optimisation.objective import QualityObjective
 
 
 def _get_data_path(filename: str) -> str:
@@ -24,33 +25,20 @@ def _get_data_path(filename: str) -> str:
     with resources.path('smelter_optimisation.data', filename) as path:
         return str(path)
 
-quality_df = pd.read_csv(_get_data_path("quality.csv"))
+def load_quality_tiers():
+    """Load the bundled minimum aluminium, maximum iron and value rows."""
+    path = resources.files("smelter_optimisation.data").joinpath("quality.csv")
+    with path.open("r", encoding="utf-8") as source:
+        table = pd.read_csv(source)
+    return list(table[["QualityMinAl", "QualityMaxFe", "QualityValue"]].itertuples(index=False, name=None))
+
+
+_quality_objective = QualityObjective(load_quality_tiers())
+
 
 def calc_crucible_value(crucible: Crucible) -> float:
-    """Calculate the dollar value of an individual crucible.
-
-    Args:
-        crucible (Crucible): solution.
-
-    Returns:
-        float: the dollar value of the crucible.
-
-    Examples:
-        >>> from smelter_optimisation.models import Crucible, Pot, Solution # doctest: +SKIP
-        >>> from smelter_optimisation.utils import calc_crucible_value # doctest: +SKIP
-        >>> crucible = Crucible([Pot(0, 0.1, 0.2), Pot(1, 0.3, 0.4), Pot(2, 0.5, 0.6)]) # doctest: +SKIP
-        >>> calc_crucible_value(crucible) # doctest: +SKIP
-        100
-    """
-    value = 0
-    # TODO vectorise this
-    for i in range(len(quality_df) - 1, 0, -1):
-        if crucible.avg_al >= quality_df.loc[i, "QualityMinAl"] - TOL:
-            if crucible.avg_fe <= quality_df.loc[i, "QualityMaxFe"] + TOL:
-                value = quality_df.loc[i, "QualityValue"]
-                return value
-
-    return value
+    """Return the historical quality value for one crucible."""
+    return _quality_objective.evaluate_crucible(crucible)
 
 
 def load_initial_solution() -> Solution:
