@@ -88,21 +88,45 @@ compares the downloaded wheel with the local wheel and installs it; it does not
 run the solver or test dependency installation from TestPyPI. A failure stops
 later steps. GitHub Pages deployment is independent of package publication.
 
-### Known release blocker
+### Release verification and recovery
 
-The currently pinned
-[`python-semantic-release` v8.3.0 action](https://raw.githubusercontent.com/python-semantic-release/python-semantic-release/v8.3.0/action.yml)
-maps its `version` output to its `released` output. This repository passes that
-value to the TestPyPI verification step as the package version. If `released` is
-`true`, the check asks for `smelter_optimisation==true`, so it cannot verify the
-intended wheel and the workflow will stop before publishing to PyPI. The action
-also installs the release tool without a version pin. Fix and validate the release
-workflow before relying on it to publish; this guide does not change the workflow.
+The pinned [`python-semantic-release` v8.3.0 action](https://github.com/python-semantic-release/python-semantic-release/blob/v8.3.0/action.yml)
+incorrectly maps its `version` output to `released`. As a result, an affected
+workflow tries to verify `smelter_optimisation==true` instead of the release
+version. [PR #46](https://github.com/Louis-Jarvis/smelter-optimisation-assignment/pull/46)
+fixes this by deriving the version from the release tag. Check that the fix is
+merged before relying on the workflow. The action also installs the release
+tool without pinning its version.
 
-A failed run is not necessarily rolled back: a version commit, tag, GitHub
-release, or TestPyPI upload may already exist. Inspect the run, repository history
-and both registries before retrying. A rerun may decide there is no new release
-and skip publication; reconcile the existing release and registry state first.
+A failed run is not necessarily rolled back: the version commit, tag, GitHub
+release, or TestPyPI upload may already exist. A rerun may decide there is no new
+release and skip publishing. Inspect the run, repository history and both
+registries before retrying.
+
+For the failed `1.2.0` release, the GitHub release and TestPyPI files already
+exist, but the PyPI upload did not run. A maintainer can recover that version
+without creating another tag:
+
+1. Check [PyPI](https://pypi.org/project/smelter-optimisation/) and the failed
+   run to confirm whether version `1.2.0` still needs publishing. If it is
+   already published, do not upload it again.
+2. Download the wheel and source archive for `1.2.0` from [TestPyPI](https://test.pypi.org/project/smelter-optimisation/1.2.0/#files)
+   into an otherwise empty `dist/` directory. Compare each file's SHA-256 hash
+   with the hash shown on TestPyPI; for example, run `shasum -a 256 dist/*`.
+3. With Twine installed and authorized PyPI credentials available, check and
+   upload the files:
+
+   ```bash
+   python -m twine check dist/*
+   python -m twine upload dist/*
+   ```
+
+4. After confirming the upload succeeded, attach the same files to the existing
+   GitHub release using `gh release upload v1.2.0 dist/*`, with the GitHub CLI
+   authenticated as a user allowed to update releases.
+
+These are manual recovery steps; merging a pull request does not publish the
+package. If a step fails, inspect the registry and release state before retrying.
 
 ## Set up publishing for a repository
 
@@ -134,7 +158,7 @@ TestPyPI and PyPI are separate services with separate accounts and tokens.
    GitHub Actions automatically; do not create a personal token under that
    name. These workflows do not specify a GitHub environment, so environment-only
    secrets are not sufficient. See [GitHub's secrets documentation](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions).
-5. After the known blocker is fixed and validated, open **Actions → Release →
+5. After the release fix is merged and validated, open **Actions → Release →
    Run workflow**, select `main`, and run it. Only the `main` branch is eligible.
    Check the run's logs, the GitHub release, TestPyPI and PyPI before announcing a
    release. The workflow currently uses API tokens for both registries; it does
