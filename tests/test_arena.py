@@ -48,3 +48,12 @@ def test_arena_budget_lower_bound(budget):
     else:
         assert result.returncode == 0
         assert result.stdout.count("Candidate evaluations: 0") == 3
+
+
+def test_arena_log_level_suppresses_info():
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.arena", "--budget", "0", "--log-level", "WARNING"],
+        capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+    assert result.returncode == 0
+    assert result.stdout == ""

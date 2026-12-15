@@ -39,7 +39,7 @@ def test_zero_restarts_matches_next_ascent(two_crucibles, budget):
 
 
 @pytest.mark.parametrize("budget", [9, 10, 11])
-def test_restart_scores_share_the_budget_and_keep_the_earlier_best(two_crucibles, budget):
+def test_restart_start_scores_do_not_consume_budget(two_crucibles, budget):
     first, second = two_crucibles
     optimal = [Crucible([first[1], first[2], second[0]]), Crucible([first[0], second[1], second[2]])]
     original = deepcopy(optimal)
@@ -52,8 +52,8 @@ def test_restart_scores_share_the_budget_and_keep_the_earlier_best(two_crucibles
     assert len(warnings) == 1
     assert solver.restarts_completed == (0 if budget == 9 else 1)
     assert solver.evaluation_count == budget
-    assert len(solver.objective_value_history) == budget + 1
-    assert solver.best_so_far_history == pytest.approx([72.56] * (budget + 1))
+    assert len(solver.objective_value_history) == budget + 1 + solver.restarts_completed
+    assert solver.best_so_far_history == pytest.approx([72.56] * (budget + 1 + solver.restarts_completed))
     assert solver.optimal_solution == optimal == original
     assert solver.stopping_reason == "budget_exhausted"
     assert solver.converged is False
@@ -79,7 +79,7 @@ def test_seeded_restarts_reset_and_preserve_pots_and_crucible_sizes(two_crucible
     solver.optimise(initial, max_iter=3)
 
     assert solver.restarts_completed == 2
-    assert solver.evaluation_count == 2
+    assert solver.evaluation_count == 0
     assert solver.stopping_reason == "restart_limit"
     assert solver.converged is True
     assert len(rule.starts) == 3
@@ -98,6 +98,7 @@ def test_seeded_restarts_reset_and_preserve_pots_and_crucible_sizes(two_crucible
 
     assert rule.starts == previous_starts
     assert initial == original
-    assert solver.restarts_completed == solver.evaluation_count == 2
+    assert solver.restarts_completed == 2
+    assert solver.evaluation_count == 0
     assert solver.optimal_solution == previous_best
     assert solver.best_so_far_history == previous_history
