@@ -18,6 +18,7 @@ from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule
 from smelter_optimisation.objective import ObjectiveFunction, QualityObjective
 from smelter_optimisation.plotting import plot_best_so_far
+from smelter_optimisation.utils import load_quality_tiers
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +180,7 @@ class _AscentSolver(_SolverWithResults):
         *,
         objective: ObjectiveFunction | None = None,
     ) -> None:
-        self.objective = objective if objective is not None else QualityObjective()
+        self.objective = objective if objective is not None else QualityObjective(load_quality_tiers())
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
         super().__init__()
@@ -247,7 +248,9 @@ class _AscentSolver(_SolverWithResults):
         )
         self._best_solution = active_solution
         score = self.objective.evaluate
-        active_value = best_value = self._best_value = self._score(score, initial_solution)
+        active_value = self._score(score, initial_solution)
+        best_value = active_value
+        self._best_value = active_value
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
@@ -268,7 +271,8 @@ class _AscentSolver(_SolverWithResults):
 
                 if value > best_value:
                     self._best_solution = neighbour
-                    best_value = self._best_value = value
+                    best_value = value
+                    self._best_value = value
 
                 if value - active_value > TOL and value > move_value:
                     move = neighbour

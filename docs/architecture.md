@@ -1,18 +1,8 @@
 # Package Architecture
 
-`main.py` runs the next-ascent demo. The top-level script `scripts/arena.py` compares next ascent,
-steepest ascent, and next ascent with random restarts from the same bundled
-arrangement and with the same budget.
-
 ```mermaid
 flowchart TD
-    Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
-    Arena["scripts/arena.py · Solver Arena"] -->|compares| Next
-    Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
-    Arena -->|compares| Restart["solver.RandomRestartSolver"]
     Restart -->|runs each start through| Next
-    Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
-    Arena -->|loads initial arrangement| Data
     Initial["initial_solution.csv"] -->|supplies pot composition| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
     Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
@@ -21,7 +11,8 @@ flowchart TD
     Swap -->|swaps pots across crucibles| Models
     Shared -->|scores arrangements| Objective["ObjectiveFunction"]
     Objective -->|default rule| Value["QualityObjective"]
-    Quality["quality.csv"] -->|supplies thresholds and prices| Value
+    Quality["quality.csv"] -->|supplies thresholds and prices| DataQuality["utils.load_quality_tiers"]
+    DataQuality -->|provides tiers| Value
     Value -->|uses pot composition| Models
 ```
 
@@ -82,3 +73,24 @@ that are not finite numbers.
 Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
+
+
+For example, a rule that rewards the first pot's index can inspect the whole
+arrangement. Pass an instance to a solver; its default rule uses the bundled
+quality tiers instead.
+
+```python
+from smelter_optimisation import ObjectiveFunction, NextAscentSolver, SwapTwoPotsRule
+
+class FirstPotObjective(ObjectiveFunction):
+    """Prefer arrangements whose first pot has a higher index."""
+
+    def evaluate(self, crucibles):
+        return float(crucibles[0].pots[0].index)
+
+solver = NextAscentSolver(SwapTwoPotsRule(), objective=FirstPotObjective())
+```
+
+To use different quality tiers, construct `QualityObjective` with rows of
+`(minimum aluminium, maximum iron, value)` in increasing quality order. The
+first row is a sentinel and does not pay a value.

@@ -25,7 +25,15 @@ def _get_data_path(filename: str) -> str:
     with resources.path('smelter_optimisation.data', filename) as path:
         return str(path)
 
-_quality_objective = QualityObjective()
+def load_quality_tiers():
+    """Load the bundled minimum aluminium, maximum iron and value rows."""
+    path = resources.files("smelter_optimisation.data").joinpath("quality.csv")
+    with path.open("r", encoding="utf-8") as source:
+        table = pd.read_csv(source)
+    return list(table[["QualityMinAl", "QualityMaxFe", "QualityValue"]].itertuples(index=False, name=None))
+
+
+_quality_objective = QualityObjective(load_quality_tiers())
 
 
 def calc_crucible_value(crucible: Crucible) -> float:
