@@ -16,7 +16,7 @@ from importlib import resources
 import pandas as pd
 
 from smelter_optimisation.config import NUM_POTS, POTS_PER_CRUCIBLE, TOL
-from smelter_optimisation.models import Crucible, Pot
+from smelter_optimisation.models import Crucible, Pot, Solution
 
 
 def _get_data_path(filename: str) -> str:
@@ -36,7 +36,7 @@ def calc_crucible_value(crucible: Crucible) -> float:
         float: the dollar value of the crucible.
 
     Examples:
-        >>> from smelter_optimisation.models import Crucible, Pot # doctest: +SKIP
+        >>> from smelter_optimisation.models import Crucible, Pot, Solution # doctest: +SKIP
         >>> from smelter_optimisation.utils import calc_crucible_value # doctest: +SKIP
         >>> crucible = Crucible([Pot(0, 0.1, 0.2), Pot(1, 0.3, 0.4), Pot(2, 0.5, 0.6)]) # doctest: +SKIP
         >>> calc_crucible_value(crucible) # doctest: +SKIP
@@ -53,7 +53,7 @@ def calc_crucible_value(crucible: Crucible) -> float:
     return value
 
 
-def load_initial_solution() -> list[Crucible]:
+def load_initial_solution() -> Solution:
     """Create an initial Crucible arrangement from csv of pots.
 
     Returns:
@@ -74,7 +74,7 @@ def load_initial_solution() -> list[Crucible]:
         )
 
         sol.append(crucible_i)
-    return sol
+    return Solution(sol, expected_pot_ids=range(NUM_POTS), pots_per_crucible=POTS_PER_CRUCIBLE)
 
 def print_solution(solution: list[Crucible]) -> None:
     """Pretty print the solution to the console.

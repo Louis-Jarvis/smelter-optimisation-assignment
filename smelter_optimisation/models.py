@@ -5,10 +5,14 @@ There are 51 pots altogether and these are poured into 17 crucibles.
 Most importantly composition of each crucible determines the price that it will fetched.
 """
 
+from collections.abc import Iterable
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import List
 
 import numpy as np
+
+from smelter_optimisation.config import POTS_PER_CRUCIBLE
 
 
 @dataclass
@@ -81,3 +85,61 @@ class Crucible:
 
     def __setitem__(self, i, pot: Pot) -> None:
         self.pots[i] = pot
+
+
+class Solution:
+    """A validated arrangement that protects its pots from mutation.
+
+    Args:
+        crucibles: Groups of pots to copy into the solution.
+        expected_pot_ids: Optional complete set of pot identifiers.
+        pots_per_crucible: Required group size; ``None`` accepts legacy shapes.
+
+    Examples:
+        >>> pots = [Pot(i, 99, 1) for i in range(3)]
+        >>> solution = Solution([Crucible(pots)])
+        >>> len(solution)
+        1
+    """
+
+    def __init__(
+        self,
+        crucibles: Iterable[Crucible],
+        *,
+        expected_pot_ids: Iterable[int] | None = None,
+        pots_per_crucible: int | None = POTS_PER_CRUCIBLE,
+    ):
+        groups = tuple(deepcopy(list(crucibles)))
+        if not groups:
+            raise ValueError("A solution must contain at least one crucible")
+        if any(not group.pots for group in groups):
+            raise ValueError("Crucibles must contain pots")
+        if pots_per_crucible is not None and any(len(group.pots) != pots_per_crucible for group in groups):
+            raise ValueError("All crucibles must have the required number of pots")
+        ids = [pot.index for group in groups for pot in group.pots]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Pot identifiers must be unique")
+        if expected_pot_ids is not None and set(ids) != set(expected_pot_ids):
+            raise ValueError("Arrangement does not match the expected pot identifiers")
+        self._crucibles = groups
+
+    @property
+    def crucibles(self):
+        """Return a copy so callers cannot mutate the stored snapshot."""
+        return deepcopy(self._crucibles)
+
+    def __iter__(self):
+        return iter(self.crucibles)
+
+    def __len__(self):
+        return len(self._crucibles)
+
+    def __getitem__(self, index):
+        return self.crucibles[index]
+
+    def __eq__(self, other):
+        if isinstance(other, Solution):
+            return self._crucibles == other._crucibles
+        if isinstance(other, (list, tuple)):
+            return list(self._crucibles) == list(other)
+        return NotImplemented
