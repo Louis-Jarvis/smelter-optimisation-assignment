@@ -17,12 +17,20 @@ def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
         args.extend(["--plot", str(tmp_path / "comparison.png")])
 
     result = subprocess.run(
-        args, capture_output=True, text=True, check=True, env=env,
-        cwd=Path(__file__).resolve().parents[1], timeout=60,
+        args,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=60,
     )
 
     assert [line for line in result.stdout.splitlines() if not line.startswith(" ")] == [
-        "Next ascent", "Steepest ascent", "Sweep next ascent", "Next ascent with random restarts",
+        "Next ascent",
+        "Steepest ascent",
+        "Sweep next ascent",
+        "Next ascent with random restarts",
     ]
     assert result.stdout.count("Starting value: $") == 4
     assert result.stdout.count("Best value found: $") == 4
@@ -39,7 +47,10 @@ def test_arena_runs_headlessly_with_shared_budget(tmp_path, plot):
 def test_arena_budget_lower_bound(budget):
     result = subprocess.run(
         [sys.executable, "-m", "scripts.arena", "--budget", str(budget)],
-        capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1], timeout=60,
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=60,
     )
 
     if budget < 0:
@@ -53,7 +64,10 @@ def test_arena_budget_lower_bound(budget):
 def test_arena_log_level_suppresses_info():
     result = subprocess.run(
         [sys.executable, "-m", "scripts.arena", "--budget", "0", "--log-level", "WARNING"],
-        capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1], timeout=60,
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=60,
     )
     assert result.returncode == 0
     assert result.stdout == ""

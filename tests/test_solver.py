@@ -1,6 +1,5 @@
 from unittest import mock
 
-import pandas as pd
 import pytest
 
 from smelter_optimisation.models import Crucible, Pot
@@ -24,6 +23,7 @@ def test_initialization():
     assert solver.converged is False
     assert solver.objective_value_history == []
 
+
 def test_solver_converge_on_no_improvement(initial_solution):
     """Solver should converge if the objective value doesn't change."""
     with mock.patch("smelter_optimisation.objective.QualityObjective.evaluate") as mock_calculate:
@@ -38,11 +38,14 @@ def test_solver_converge_on_no_improvement(initial_solution):
         solver.optimise(initial_solution)
 
         assert solver.converged is True, "Expected the solver to converge, but it did not."
-        assert solver.optimal_value == 700, f"Expected final objective value to be 700, but it was {solver.optimal_value}"
+        assert (
+            solver.optimal_value == 700
+        ), f"Expected final objective value to be 700, but it was {solver.optimal_value}"
         assert solver.evaluation_count > 0, "Expected the solver to perform some iterations, but it did not."
-        assert solver.objective_value_history[0] == 700, (
-            f"Expected initial objective value to be 700, but it was {solver.objective_value_history[0]}"
-        )
+        assert (
+            solver.objective_value_history[0] == 700
+        ), f"Expected initial objective value to be 700, but it was {solver.objective_value_history[0]}"
+
 
 def test_solver_max_iter_reached(initial_solution):
     """Solver should stop after max iterations."""
@@ -62,7 +65,10 @@ def test_solver_max_iter_reached(initial_solution):
 
         assert mock_calculate.call_count == max_iter + 1  # extra evaluation call at the start.
         assert solver.evaluation_count == max_iter
-        assert solver.optimal_value == 150, f"Expected final objective value to be 150, but it was {solver.optimal_value}"
+        assert (
+            solver.optimal_value == 150
+        ), f"Expected final objective value to be 150, but it was {solver.optimal_value}"
+
 
 def test_solver_improvement_in_objective_value(initial_solution):
     """Check solver continues to improve in objective value"""
@@ -78,9 +84,10 @@ def test_solver_improvement_in_objective_value(initial_solution):
             solver.optimise(initial_solution, max_iter=10)
 
         assert mock_calculate.call_count == 11
-        assert solver.optimal_value == 810, f"Expected final objective value to be 810, but it was {solver.optimal_value}"
+        assert (
+            solver.optimal_value == 810
+        ), f"Expected final objective value to be 810, but it was {solver.optimal_value}"
         assert solver.objective_value_history[-1] == 730
-
 
 
 @pytest.fixture

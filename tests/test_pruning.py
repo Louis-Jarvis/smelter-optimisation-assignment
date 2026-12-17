@@ -18,8 +18,10 @@ def test_pruned_and_full_sweeps_agree_and_reuse_rejections():
     assert actual.skipped_move_count > 0
     assert actual.evaluation_count < expected.evaluation_count
     objective = QualityObjective(load_quality_tiers())
-    assert all(objective.evaluate(neighbour) <= actual.final_value + 1e-6
-               for neighbour in SwapTwoPotsRule().generate_neighbours(actual.final_solution))
+    assert all(
+        objective.evaluate(neighbour) <= actual.final_value + 1e-6
+        for neighbour in SwapTwoPotsRule().generate_neighbours(actual.final_solution)
+    )
     again = pruned.optimise(initial, max_iter=None)
     assert again.skipped_move_count == actual.skipped_move_count
     assert again.final_solution == actual.final_solution
@@ -46,7 +48,9 @@ def test_reconfigured_or_inherited_stateful_objective_cannot_prune():
         pass
 
     with pytest.raises(ValueError, match="deterministic additive"):
-        SweepNextAscentSolver(SwapTwoPotsRule(), objective=UnconfirmedQuality(load_quality_tiers()), prune_rejections=True)
+        SweepNextAscentSolver(
+            SwapTwoPotsRule(), objective=UnconfirmedQuality(load_quality_tiers()), prune_rejections=True
+        )
     solver = SweepNextAscentSolver(SwapTwoPotsRule(), prune_rejections=True)
     solver.objective = UnconfirmedQuality(load_quality_tiers())
     with pytest.raises(ValueError, match="deterministic additive"):

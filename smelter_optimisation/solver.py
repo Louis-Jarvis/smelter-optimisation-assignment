@@ -26,7 +26,6 @@ from smelter_optimisation.utils import load_quality_tiers
 logger = logging.getLogger(__name__)
 
 
-
 def _snapshot(crucibles):
     return Solution(crucibles, pots_per_crucible=None)
 
@@ -103,7 +102,6 @@ class SolverResult:
     restart_history: tuple[RestartSummary, ...] = ()
     metadata: tuple[tuple[str, object], ...] = ()
     skipped_move_count: int = 0
-
 
 
 class SmeltingOptimisationSolver(ABC):
@@ -231,11 +229,17 @@ class _AscentSolver(_SolverWithResults):
         started = perf_counter()
         self._climb(initial_solution, max_iter, record_history=record_history)
         result = self._result(initial_solution, 0.0)
-        result = replace(result, elapsed_seconds=perf_counter() - started, metadata=(
-            ("algorithm", type(self).__name__), ("max_iter", max_iter),
-            ("neighbourhood", type(self.neighbourhood_rule).__name__), ("record_history", record_history),
-            ("objective", type(self.objective).__name__),
-        ))
+        result = replace(
+            result,
+            elapsed_seconds=perf_counter() - started,
+            metadata=(
+                ("algorithm", type(self).__name__),
+                ("max_iter", max_iter),
+                ("neighbourhood", type(self.neighbourhood_rule).__name__),
+                ("record_history", record_history),
+                ("objective", type(self.objective).__name__),
+            ),
+        )
         self.result = result
         if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
@@ -274,9 +278,12 @@ class _AscentSolver(_SolverWithResults):
         self._best_solution = active_solution
         score = self.objective.evaluate
         evaluator = None
-        if (self.incremental and isinstance(self.objective, AdditiveObjectiveFunction)
-                and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
-                and type(self.neighbourhood_rule) is SwapTwoPotsRule):
+        if (
+            self.incremental
+            and isinstance(self.objective, AdditiveObjectiveFunction)
+            and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+            and type(self.neighbourhood_rule) is SwapTwoPotsRule
+        ):
             evaluator = AdditiveEvaluator(_snapshot(initial_solution), self.objective)
         initial_value = evaluator.value if evaluator is not None else score(initial_solution)
         active_value = self._score(initial_value)
@@ -291,8 +298,11 @@ class _AscentSolver(_SolverWithResults):
             move_value = active_value
             move_index = None
             move_changes = None
-            candidates = (self.neighbourhood_rule.generate_moves(evaluator.solution) if evaluator is not None
-                          else self.neighbourhood_rule.generate_neighbours(active_solution))
+            candidates = (
+                self.neighbourhood_rule.generate_moves(evaluator.solution)
+                if evaluator is not None
+                else self.neighbourhood_rule.generate_neighbours(active_solution)
+            )
             for candidate in candidates:
                 if max_iter is not None and self._num_iter >= max_iter:
                     move = None
@@ -309,8 +319,9 @@ class _AscentSolver(_SolverWithResults):
                     self.objective_value_history.append(value)
 
                 if value > best_value:
-                    self._best_solution = (list(candidate.apply(evaluator.solution))
-                                           if evaluator is not None else candidate)
+                    self._best_solution = (
+                        list(candidate.apply(evaluator.solution)) if evaluator is not None else candidate
+                    )
                     best_value = value
                     self._best_value = value
 
@@ -401,7 +412,8 @@ class SweepNextAscentSolver(_AscentSolver):
 
     def _validate_pruning(self):
         if self.prune_rejections and not (
-            self.incremental and type(self.neighbourhood_rule) is SwapTwoPotsRule
+            self.incremental
+            and type(self.neighbourhood_rule) is SwapTwoPotsRule
             and isinstance(self.objective, AdditiveObjectiveFunction)
             and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
             and type(self.objective).__dict__.get("deterministic") is True
@@ -414,9 +426,12 @@ class SweepNextAscentSolver(_AscentSolver):
         active = _snapshot(initial_solution)
         score = self.objective.evaluate
         evaluator = None
-        if (self.incremental and isinstance(self.objective, AdditiveObjectiveFunction)
-                and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
-                and type(self.neighbourhood_rule) is SwapTwoPotsRule):
+        if (
+            self.incremental
+            and isinstance(self.objective, AdditiveObjectiveFunction)
+            and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+            and type(self.neighbourhood_rule) is SwapTwoPotsRule
+        ):
             evaluator = AdditiveEvaluator(active, self.objective)
         active_value = self._score(evaluator.value if evaluator is not None else score(active))
         self._best_solution = list(active)
@@ -469,9 +484,15 @@ class SweepNextAscentSolver(_AscentSolver):
                     best = active if accepted else (candidate if candidate is not None else move.apply(active))
                     self._best_solution = list(best)
                 if record_history:
-                    self._records.append(CandidateRecord(
-                        self._num_iter, value, active_value, self._best_value, accepted,
-                    ))
+                    self._records.append(
+                        CandidateRecord(
+                            self._num_iter,
+                            value,
+                            active_value,
+                            self._best_value,
+                            accepted,
+                        )
+                    )
             if not improved:
                 self.converged = True
                 self.stopping_reason = StoppingReason.LOCAL_OPTIMUM
@@ -557,9 +578,13 @@ class RandomRestartSolver(_SolverWithResults):
         while True:
             random_start = self.start_policy == "random" or self.starts_attempted > 0
             start = self._random_start(initial_solution, rng) if random_start else initial_solution
-            ascent = (self.ascent_factory() if self.ascent_factory is not None else
-                      NextAscentSolver(self.neighbourhood, self.verbose, objective=self.objective,
-                                       incremental=self.incremental))
+            ascent = (
+                self.ascent_factory()
+                if self.ascent_factory is not None
+                else NextAscentSolver(
+                    self.neighbourhood, self.verbose, objective=self.objective, incremental=self.incremental
+                )
+            )
             remaining = None if max_iter is None else max_iter - self._num_iter
             limits = [limit for limit in (remaining, self.max_iter_per_ascent) if limit is not None]
             child_limit = min(limits) if limits else None
@@ -577,17 +602,36 @@ class RandomRestartSolver(_SolverWithResults):
             global_best = child.initial_value if global_best is None else max(global_best, child.initial_value)
             for record in child.history:
                 global_best = max(global_best, record.candidate_value)
-                records.append(replace(record, evaluation=record.evaluation + self._num_iter,
-                                       best_value=global_best, run_index=run_index))
+                records.append(
+                    replace(
+                        record,
+                        evaluation=record.evaluation + self._num_iter,
+                        best_value=global_best,
+                        run_index=run_index,
+                    )
+                )
             global_best = max(global_best, child.best_value)
-            events.extend(replace(event, evaluation=event.evaluation + self._num_iter,
-                                  run_index=run_index) for event in child.acceptance_events)
-            summaries.append(RestartSummary(
-                child.initial_value, child.final_value, child.converged, child.evaluation_count,
-                child.elapsed_seconds, self._num_iter, child.accepted_move_count, child.stopping_reason,
-                perf_counter() - started, child.initial_solution, child.final_solution,
-                child.best_value, global_best,
-            ))
+            events.extend(
+                replace(event, evaluation=event.evaluation + self._num_iter, run_index=run_index)
+                for event in child.acceptance_events
+            )
+            summaries.append(
+                RestartSummary(
+                    child.initial_value,
+                    child.final_value,
+                    child.converged,
+                    child.evaluation_count,
+                    child.elapsed_seconds,
+                    self._num_iter,
+                    child.accepted_move_count,
+                    child.stopping_reason,
+                    perf_counter() - started,
+                    child.initial_solution,
+                    child.final_solution,
+                    child.best_value,
+                    global_best,
+                )
+            )
             self._num_iter += child.evaluation_count
             self.objective_value_history.append(child.initial_value)
             self.objective_value_history.extend(record.candidate_value for record in child.history)
@@ -598,12 +642,17 @@ class RandomRestartSolver(_SolverWithResults):
             if not child.converged:
                 self.stopping_reason = child.stopping_reason
                 if child.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
-                    self.stopping_reason = (StoppingReason.BUDGET_EXHAUSTED
-                                            if remaining is not None and child_limit == remaining
-                                            else StoppingReason.PER_ASCENT_LIMIT)
+                    self.stopping_reason = (
+                        StoppingReason.BUDGET_EXHAUSTED
+                        if remaining is not None and child_limit == remaining
+                        else StoppingReason.PER_ASCENT_LIMIT
+                    )
                 break
-            reached_target = (self.completed_ascents >= self.target_completed if self.target_completed is not None
-                              else self.starts_attempted >= self.max_restarts + 1)
+            reached_target = (
+                self.completed_ascents >= self.target_completed
+                if self.target_completed is not None
+                else self.starts_attempted >= self.max_restarts + 1
+            )
             if reached_target:
                 self.converged = True
                 self.stopping_reason = (
@@ -632,15 +681,29 @@ class RandomRestartSolver(_SolverWithResults):
             elapsed_seconds=0.0,
             restart_history=tuple(summaries),
         )
-        result = replace(result, elapsed_seconds=perf_counter() - started, metadata=(
-            ("algorithm", type(self).__name__), ("max_iter", max_iter), ("seed", self.seed),
-            ("max_restarts", self.max_restarts), ("record_history", record_history),
-            ("start_policy", self.start_policy), ("starts_attempted", self.starts_attempted),
-            ("completed_ascents", self.completed_ascents), ("target_completed", self.target_completed),
-            ("max_iter_per_ascent", self.max_iter_per_ascent), ("ascent", type(ascent).__name__),
-            ("neighbourhood", type(self.neighbourhood).__name__),
-            ("objective", type(self.objective).__name__ if self.objective is not None else
-             ("factory-defined" if self.ascent_factory is not None else "QualityObjective")),
-        ))
+        result = replace(
+            result,
+            elapsed_seconds=perf_counter() - started,
+            metadata=(
+                ("algorithm", type(self).__name__),
+                ("max_iter", max_iter),
+                ("seed", self.seed),
+                ("max_restarts", self.max_restarts),
+                ("record_history", record_history),
+                ("start_policy", self.start_policy),
+                ("starts_attempted", self.starts_attempted),
+                ("completed_ascents", self.completed_ascents),
+                ("target_completed", self.target_completed),
+                ("max_iter_per_ascent", self.max_iter_per_ascent),
+                ("ascent", type(ascent).__name__),
+                ("neighbourhood", type(self.neighbourhood).__name__),
+                (
+                    "objective",
+                    type(self.objective).__name__
+                    if self.objective is not None
+                    else ("factory-defined" if self.ascent_factory is not None else "QualityObjective"),
+                ),
+            ),
+        )
         self.result = result
         return result

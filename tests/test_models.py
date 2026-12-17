@@ -1,16 +1,20 @@
 import pytest
-from smelter_optimisation.models import Pot, Crucible
+
+from smelter_optimisation.models import Crucible, Pot
+
 
 @pytest.fixture
 def pot_data():
     """Fixture to create test Pot data."""
     return Pot(index=1, alumnium_pct=25.0, iron_pct=75.0)
 
+
 @pytest.fixture
 def crucible_data(pot_data):
     """Fixture to create a Crucible containing 3 pots."""
     pots = [pot_data, Pot(index=2, alumnium_pct=30.0, iron_pct=70.0), Pot(index=3, alumnium_pct=35.0, iron_pct=65.0)]
     return Crucible(pots=pots)
+
 
 def test_pot_initialization(pot_data):
     """Test the initialization of the Pot object."""

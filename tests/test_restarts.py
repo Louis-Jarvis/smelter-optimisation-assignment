@@ -7,8 +7,8 @@ import pytest
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
 from smelter_optimisation.objective import QualityObjective
-from smelter_optimisation.utils import load_quality_tiers
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SweepNextAscentSolver
+from smelter_optimisation.utils import load_quality_tiers
 
 
 @pytest.fixture
@@ -115,15 +115,19 @@ def test_all_random_starts_complete_target_and_are_reproducible(two_crucibles):
 
     rule = NoMoves()
     solver = RandomRestartSolver(
-        rule, seed=4, ascent_factory=lambda: SweepNextAscentSolver(rule),
-        start_policy="random", target_completed=200,
+        rule,
+        seed=4,
+        ascent_factory=lambda: SweepNextAscentSolver(rule),
+        start_policy="random",
+        target_completed=200,
     )
     first = solver.optimise(two_crucibles, max_iter=None)
     assert solver.starts_attempted == solver.completed_ascents == 200
     assert len(first.restart_history) == 200
     assert all(run.converged for run in first.restart_history)
-    assert all(sorted(p.index for c in run.initial_solution for p in c.pots) == list(range(6))
-               for run in first.restart_history)
+    assert all(
+        sorted(p.index for c in run.initial_solution for p in c.pots) == list(range(6)) for run in first.restart_history
+    )
     starts = [run.initial_solution for run in first.restart_history]
     assert starts[0] != two_crucibles
     second = solver.optimise(two_crucibles, max_iter=None)
@@ -135,8 +139,9 @@ def test_all_random_starts_complete_target_and_are_reproducible(two_crucibles):
 
 def test_per_ascent_limit_does_not_count_as_completed(two_crucibles):
     rule = SwapTwoPotsRule(num_crucibles=2)
-    solver = RandomRestartSolver(rule, ascent_factory=lambda: SweepNextAscentSolver(rule),
-                                 target_completed=2, max_iter_per_ascent=0)
+    solver = RandomRestartSolver(
+        rule, ascent_factory=lambda: SweepNextAscentSolver(rule), target_completed=2, max_iter_per_ascent=0
+    )
     result = solver.optimise(two_crucibles, max_iter=None)
     assert solver.starts_attempted == 1
     assert solver.completed_ascents == 0
@@ -147,7 +152,9 @@ def test_per_ascent_limit_does_not_count_as_completed(two_crucibles):
 def test_factory_does_not_silently_ignore_an_objective():
     rule = SwapTwoPotsRule()
     with pytest.raises(ValueError, match="factory"):
-        RandomRestartSolver(rule, objective=QualityObjective(load_quality_tiers()), ascent_factory=lambda: NextAscentSolver(rule))
+        RandomRestartSolver(
+            rule, objective=QualityObjective(load_quality_tiers()), ascent_factory=lambda: NextAscentSolver(rule)
+        )
 
 
 def test_restart_timing_keeps_child_and_wrapper_durations_separate(two_crucibles):

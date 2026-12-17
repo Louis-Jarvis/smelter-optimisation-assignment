@@ -43,14 +43,15 @@ the `MPLBACKEND=Agg` prefix. See the [Arena guide](arena.md) to interpret the cu
 
 ```bash
 poetry run pytest
-poetry run ruff check --target-version=py39
-poetry run ruff format --diff --target-version=py39
+poetry run ruff check
+poetry run ruff format --check
 poetry run mypy smelter_optimisation
 poetry run mkdocs build --strict
 ```
 
-CI runs tests, the headless demo, a strict docs build, and Ruff. Formatting
-reports differences without failing CI; mypy is an additional local check.
+CI runs tests, the headless demo, a strict docs build, and Ruff lint and
+format checks. Mypy is an additional local check. Ruff uses the version in
+`poetry.lock` and the Python target in `pyproject.toml` in CI and pre-commit.
 The separate security workflow scans code, secrets, and locked dependencies.
 
 ## Preview documentation
@@ -72,3 +73,10 @@ elapsed time also depends on hardware and runtime conditions.
 
 The [six-pot example](worked-example.md) provides an exact baseline. The
 [release guide](cicd.md) covers publishing a new package version.
+
+## Coding and testing standards
+
+Follow the [coding standards](https://github.com/Louis-Jarvis/smelter-optimisation-assignment/blob/main/CODING_STANDARDS.md) for readability, test-first
+behaviour changes, numerical assumptions, and review. The standards apply to
+contributors and coding agents. The commands above check the implementation;
+use judgment to verify behavioural changes and runnable examples as well.
