@@ -31,10 +31,10 @@ $$
 The neighbourhood is the set of all arrangements produced by these swaps:
 
 $$
-N(x) = \left\{ y(x,c_1,p_1,c_2,p_2) :
+N(x) = \lbrace y(x,c_1,p_1,c_2,p_2) :
 0 \leq c_1 < c_2 < m,\;
 0 \leq p_1 < n_{c_1},\;
-0 \leq p_2 < n_{c_2} \right\}.
+0 \leq p_2 < n_{c_2} \rbrace.
 $$
 
 For the bundled arrangement, $m=17$ and each $n_c=3$, so this rule generates

@@ -5,6 +5,7 @@ import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from dataclasses import dataclass, replace
+from enum import Enum
 from itertools import islice
 from math import isfinite
 from random import Random
@@ -27,6 +28,17 @@ logger = logging.getLogger(__name__)
 
 def _snapshot(crucibles):
     return Solution(crucibles, pots_per_crucible=None)
+
+
+class StoppingReason(str, Enum):
+    """Why a solver stopped searching."""
+
+    LOCAL_OPTIMUM = "local_optimum"
+    BUDGET_EXHAUSTED = "budget_exhausted"
+    RESTART_LIMIT = "restart_limit"
+
+    def __str__(self) -> str:
+        return self.value
 
 
 @dataclass(frozen=True)
@@ -61,7 +73,7 @@ class RestartSummary:
     elapsed_seconds: float
     evaluation_at_start: int
     accepted_move_count: int
-    stopping_reason: str
+    stopping_reason: StoppingReason
 
 
 @dataclass(frozen=True)
@@ -78,11 +90,12 @@ class SolverResult:
     acceptance_events: tuple[AcceptanceEvent, ...]
     evaluation_count: int
     accepted_move_count: int
-    stopping_reason: str
+    stopping_reason: StoppingReason
     converged: bool
     elapsed_seconds: float
     restart_history: tuple[RestartSummary, ...] = ()
     metadata: tuple[tuple[str, object], ...] = ()
+    skipped_move_count: int = 0
 
 
 
@@ -102,9 +115,10 @@ class _SolverWithResults(SmeltingOptimisationSolver):
 
     def _reset_results(self) -> None:
         self.converged = False
-        self.stopping_reason: str | None = None
+        self.stopping_reason: StoppingReason | None = None
         self.objective_value_history: list[float] = []
         self._num_iter = 0
+        self._skipped_moves = 0
         self._best_solution: list[Crucible] | None = None
         self._best_value: float | None = None
         self._records = []
@@ -216,7 +230,7 @@ class _AscentSolver(_SolverWithResults):
             ("objective", type(self.objective).__name__),
         ))
         self.result = result
-        if self.stopping_reason == "budget_exhausted":
+        if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
         return result
 
@@ -235,6 +249,7 @@ class _AscentSolver(_SolverWithResults):
             stopping_reason=self.stopping_reason,
             converged=self.converged,
             elapsed_seconds=elapsed,
+            skipped_move_count=self._skipped_moves,
         )
 
     @staticmethod
@@ -309,7 +324,7 @@ class _AscentSolver(_SolverWithResults):
             else:
                 if move is None:
                     self.converged = True
-                    self.stopping_reason = "local_optimum"
+                    self.stopping_reason = StoppingReason.LOCAL_OPTIMUM
                     logger.info("Converged")
                     return
 
@@ -326,7 +341,7 @@ class _AscentSolver(_SolverWithResults):
             self._final_solution, self._final_value = active_solution, active_value
             self._acceptances.append(AcceptanceEvent(move_index, move_value))
 
-        self.stopping_reason = "budget_exhausted"
+        self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
 
 
 class NextAscentSolver(_AscentSolver):
@@ -351,6 +366,110 @@ class SteepestAscentSolver(_AscentSolver):
         neighbourhood: Rule to generate neighbouring arrangements.
         verbose: Log accepted swaps when true.
     """
+
+
+class SweepNextAscentSolver(_AscentSolver):
+    """Accept improvements immediately and continue with the next swap.
+
+    Args:
+        neighbourhood: Rule that supplies swap moves.
+        verbose: Log accepted swaps.
+        objective: Scoring rule; defaults to the quality rule.
+        incremental: Use cached scores when possible.
+        prune_rejections: Skip previously rejected swaps when their inputs are unchanged.
+    """
+
+    def __init__(
+        self,
+        neighbourhood: NeighbourhoodRule,
+        verbose: bool = False,
+        *,
+        objective: ObjectiveFunction | None = None,
+        incremental: bool = True,
+        prune_rejections: bool = False,
+    ) -> None:
+        super().__init__(neighbourhood, verbose, objective=objective, incremental=incremental)
+        self.prune_rejections = prune_rejections
+        self._validate_pruning()
+
+    def _validate_pruning(self):
+        if self.prune_rejections and not (
+            self.incremental and type(self.neighbourhood_rule) is SwapTwoPotsRule
+            and isinstance(self.objective, AdditiveObjectiveFunction)
+            and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+            and type(self.objective).__dict__.get("deterministic") is True
+        ):
+            raise ValueError("Rejection pruning requires deterministic additive scoring and the swap rule")
+
+    def _climb(self, initial_solution, max_iter, *, record_history=True):
+        self._validate_pruning()
+        self._reset_results()
+        active = _snapshot(initial_solution)
+        score = self.objective.evaluate
+        evaluator = None
+        if (self.incremental and isinstance(self.objective, AdditiveObjectiveFunction)
+                and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+                and type(self.neighbourhood_rule) is SwapTwoPotsRule):
+            evaluator = AdditiveEvaluator(active, self.objective)
+        active_value = self._score(evaluator.value if evaluator is not None else score(active))
+        self._best_solution = list(active)
+        self._best_value = active_value
+        self._final_solution, self._final_value = list(active), active_value
+        self.objective_value_history = [active_value]
+        revisions = [0] * len(active)
+        rejected = {}
+
+        while max_iter is None or self._num_iter < max_iter:
+            improved = False
+            for move in self.neighbourhood_rule.generate_moves(active):
+                versions = (revisions[move.crucible_a], revisions[move.crucible_b])
+                if self.prune_rejections and rejected.get(move) == versions:
+                    self._skipped_moves += 1
+                    continue
+                if max_iter is not None and self._num_iter >= max_iter:
+                    self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
+                    return
+                changes = None
+                if evaluator is not None:
+                    value, changes = evaluator.score(move)
+                    value = self._score(value)
+                    candidate = None
+                else:
+                    candidate = move.apply(active)
+                    value = self._score(score(candidate))
+                self._num_iter += 1
+                if record_history:
+                    self.objective_value_history.append(value)
+                accepted = value - active_value > TOL
+                if accepted:
+                    if evaluator is not None:
+                        evaluator.accept(move, changes)
+                        active = evaluator.solution
+                    else:
+                        active = candidate
+                    active_value = value
+                    self._final_solution, self._final_value = list(active), value
+                    self._acceptances.append(AcceptanceEvent(self._num_iter, value))
+                    revisions[move.crucible_a] += 1
+                    revisions[move.crucible_b] += 1
+                    if self.verbose:
+                        logger.info("Accept Swap: current best fx: %.4f", value)
+                    improved = True
+                elif self.prune_rejections:
+                    rejected[move] = versions
+                if value > self._best_value:
+                    self._best_value = value
+                    best = active if accepted else (candidate if candidate is not None else move.apply(active))
+                    self._best_solution = list(best)
+                if record_history:
+                    self._records.append(CandidateRecord(
+                        self._num_iter, value, active_value, self._best_value, accepted,
+                    ))
+            if not improved:
+                self.converged = True
+                self.stopping_reason = StoppingReason.LOCAL_OPTIMUM
+                return
+        self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
 
 
 class RandomRestartSolver(_SolverWithResults):
@@ -430,14 +549,16 @@ class RandomRestartSolver(_SolverWithResults):
             final_solution, final_value = child._final_solution, child._final_value
 
             if not child.converged:
-                self.stopping_reason = "budget_exhausted"
+                self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
                 break
             if self.restarts_completed >= self.max_restarts:
                 self.converged = True
-                self.stopping_reason = "restart_limit" if self.restarts_completed else child.stopping_reason
+                self.stopping_reason = (
+                    StoppingReason.RESTART_LIMIT if self.restarts_completed else child.stopping_reason
+                )
                 break
             if self._num_iter >= max_iter:
-                self.stopping_reason = "budget_exhausted"
+                self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
                 break
             pots = [pot for crucible in initial_solution for pot in crucible.pots]
             rng.shuffle(pots)
@@ -445,7 +566,7 @@ class RandomRestartSolver(_SolverWithResults):
             start = [Crucible(list(islice(shuffled_pots, len(crucible.pots)))) for crucible in initial_solution]
             self.restarts_completed += 1
 
-        if self.stopping_reason == "budget_exhausted":
+        if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
         result = SolverResult(
             initial_solution=_snapshot(initial_solution),

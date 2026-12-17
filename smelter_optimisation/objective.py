@@ -54,6 +54,8 @@ class QualityObjective(AdditiveObjectiveFunction):
             Values must be finite numbers.
     """
 
+    deterministic = True
+
     def __init__(self, tiers) -> None:
         self._tiers = tuple(tuple(map(float, row)) for row in tiers)
         if not self._tiers:
