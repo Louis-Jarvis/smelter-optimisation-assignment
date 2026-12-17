@@ -1,48 +1,53 @@
----
-hide:
-  - navigation
----
-
 # Solver Arena
 
-Compare next ascent, steepest ascent, and next ascent with random restarts on
-the bundled pot arrangement.
+Compare next ascent, steepest ascent, sweep next ascent, and next ascent with
+random restarts on the bundled arrangement. Use a [development checkout](development.md)
+and run from the repository root.
 
 ## Run the comparison
-
-After completing the [quick start](index.md#quick-start), run from the
-repository root.
 
 ```bash
 poetry run python -m scripts.arena --budget 500
 ```
 
-Each solver reports the starting score, best score, candidate evaluations,
-elapsed time, and stopping reason.
+For version 1.3.0, all four start at \$736.25 and spend 500 candidate evaluations:
 
-## Plot best value found
+| Solver | Best score | Stopping reason |
+| --- | --- | --- |
+| Next ascent | \$811.46 | `budget_exhausted` |
+| Steepest ascent | \$780.78 | `budget_exhausted` |
+| Sweep next ascent | \$822.46 | `budget_exhausted` |
+| Next ascent with random restarts | \$811.46 | `budget_exhausted` |
 
-Add `--plot` to open a chart showing the best value found after each evaluation.
-To save it without a display, supply a filename and use the Agg backend.
+The summaries also show elapsed time. Budget warnings are expected. The restart
+solver uses seed 0 and permits three additional starts after local convergence.
+At this budget it never reaches its first local optimum, so it never restarts.
+
+## Plot the results
+
+Add `--plot` to display the curves. To save a plot on macOS or Linux without a
+display, run:
 
 ```bash
-MPLBACKEND=Agg poetry run python -m scripts.arena --budget 500 \
-  --plot comparison.png
+MPLBACKEND=Agg poetry run python -m scripts.arena --budget 500 --plot comparison.png
 ```
 
-## How to read the results
+Use the PowerShell environment setting in the [development guide](development.md)
+on Windows. Each curve shows the best score seen after each candidate evaluation,
+including the initial score at zero. At budget 500 the next-ascent and restart
+curves overlap. A flat segment can include rejected candidates or a scan that
+has not yet found a better score; it alone does not establish convergence.
 
-All three solvers use the same initial arrangement, swap ordering, and
-evaluation budget. The restart variant uses seed 0 and can make up to three
-additional starts. It only restarts after reaching a local optimum, and each
-shuffled starting score uses one evaluation. A flat best-so-far line means
-the solver has yet to improve on its best recorded result.
+A complete neighbourhood has 1,224 swaps. The 500 budget interrupts steepest
+ascent's first scan. Its reported best score can exceed its final accepted
+score because it retains candidates seen before the scan ends.
 
-See [Package Architecture](architecture.md) for the search loop and a worked
-example with an exact optimum.
+## Compare larger runs
 
-## Output verbosity
+Increase `--budget` to study local convergence and restarts. A single fixed-seed
+run illustrates a search path; comparisons of restart quality need several seeds
+and recorded settings. The [solver guide](solvers.md) explains acceptance rules.
 
-The arena writes its summaries after each solver finishes, outside the measured solver time.
-Use `--log-level WARNING` to suppress the summaries, or `--log-level INFO` (the default)
-to show them. This setting controls arena output; the solvers use Python's standard logging.
+Summaries are written after each solver finishes, outside its measured solver
+time. `--log-level WARNING` suppresses summaries; `--log-level INFO` shows them.
+The solvers themselves use Python's standard logging.

@@ -45,7 +45,7 @@ def load_initial_solution() -> Solution:
     """Create an initial Crucible arrangement from csv of pots.
 
     Returns:
-        list[Crucible]: initial arrangement of pots.
+        Solution: Validated initial arrangement of all 51 pots.
     """
     initial_solution = pd.read_csv(_get_data_path("initial_solution.csv"))
     pot_al, pot_fe = initial_solution["PotAl"], initial_solution["PotFe"]

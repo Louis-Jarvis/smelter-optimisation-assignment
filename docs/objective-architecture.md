@@ -29,14 +29,20 @@ swap does not change.
 ```python
 from smelter_optimisation import AdditiveObjectiveFunction, NextAscentSolver, SwapTwoPotsRule
 
-class AluminiumObjective(AdditiveObjectiveFunction):
-    """Reward each crucible's average aluminium percentage."""
+class HighAluminiumCount(AdditiveObjectiveFunction):
+    """Count crucibles meeting an aluminium threshold."""
 
     def evaluate_crucible(self, crucible):
-        return float(crucible.avg_al)
+        return float(crucible.avg_al >= 99.75)
 
-solver = NextAscentSolver(SwapTwoPotsRule(), objective=AluminiumObjective())
+solver = NextAscentSolver(SwapTwoPotsRule(), objective=HighAluminiumCount())
 ```
+
+This threshold objective changes when a swap moves a crucible across 99.75%.
+Summing plain average aluminium over equally sized groups would be constant
+under swaps. The default rule also accounts for iron and price tiers.
+
+See the [mathematical model](mathematics.md) for the pricing equations.
 
 ## Default quality scoring
 
