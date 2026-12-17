@@ -77,6 +77,8 @@ that are not finite numbers.
 Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
+See the [objective architecture](objective-architecture.md) for the interfaces,
+default pricing, and incremental scoring.
 
 
 For example, a rule that rewards the first pot's index can inspect the whole
