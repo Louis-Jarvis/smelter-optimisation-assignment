@@ -13,13 +13,13 @@ def main() -> None:
     args = parser.parse_args()
 
     solver = NextAscentSolver(neighbourhood=SwapTwoPotsRule())
-    solver.optimise(load_initial_solution(), max_iter=500)
+    result = solver.optimise(load_initial_solution(), max_iter=500)
 
-    print(f"Starting value: ${solver.objective_value_history[0]:.2f}")
-    print(f"Best value found: ${solver.optimal_value:.2f}")
-    print(f"Candidate evaluations: {solver.evaluation_count}")
-    print(f"Stopping reason: {solver.stopping_reason}")
-    print_solution(solver.optimal_solution)
+    print(f"Starting value: ${result.initial_value:.2f}")
+    print(f"Best value found: ${result.best_value:.2f}")
+    print(f"Candidate evaluations: {result.evaluation_count}")
+    print(f"Stopping reason: {result.stopping_reason}")
+    print_solution(result.best_solution)
 
     if args.plot:
         solver.plot_objective()

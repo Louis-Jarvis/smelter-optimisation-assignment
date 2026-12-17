@@ -49,8 +49,9 @@ version without changing it with:
 poetry version
 ```
 
-The release workflow uses Python Semantic Release and the commit history to
-choose a version. With the usual Conventional Commits rules, a `fix:` suggests a
+Only when a maintainer manually runs the Release workflow on `main`, after its
+checks pass, does Python Semantic Release examine the commit history and choose
+a version. A push or merge to `main` alone does not bump the package version. With the usual Conventional Commits rules, a `fix:` suggests a
 patch release, a `feat:` suggests a minor release, and a breaking change can
 suggest a major release. The actual result depends on the commits and the
 release tool's configuration. Write clear commit and merge messages, and check
@@ -90,21 +91,18 @@ later steps. GitHub Pages deployment is independent of package publication.
 
 ### Release verification and recovery
 
-The pinned [`python-semantic-release` v8.3.0 action](https://github.com/python-semantic-release/python-semantic-release/blob/v8.3.0/action.yml)
-incorrectly maps its `version` output to `released`. As a result, an affected
-workflow tries to verify `smelter_optimisation==true` instead of the release
-version. [PR #46](https://github.com/Louis-Jarvis/smelter-optimisation-assignment/pull/46)
-fixes this by deriving the version from the release tag. Check that the fix is
-merged before relying on the workflow. The action also installs the release
-tool without pinning its version.
+The verification step derives the package version from the release action's
+`tag` output, removing a leading `v`, then downloads that exact version from
+TestPyPI. PR #46 fixed the previous use of the action's incorrect `version`
+output. The action installs the release tool without pinning its version.
 
 A failed run is not necessarily rolled back: the version commit, tag, GitHub
 release, or TestPyPI upload may already exist. A rerun may decide there is no new
 release and skip publishing. Inspect the run, repository history and both
 registries before retrying.
 
-For the failed `1.2.0` release, the GitHub release and TestPyPI files already
-exist, but the PyPI upload did not run. A maintainer can recover that version
+In the failed `1.2.0` release run, the GitHub release and TestPyPI files were
+created, but the PyPI upload did not run. A maintainer can recover that version
 without creating another tag:
 
 1. Check [PyPI](https://pypi.org/project/smelter-optimisation/) and the failed
@@ -158,7 +156,7 @@ TestPyPI and PyPI are separate services with separate accounts and tokens.
    GitHub Actions automatically; do not create a personal token under that
    name. These workflows do not specify a GitHub environment, so environment-only
    secrets are not sufficient. See [GitHub's secrets documentation](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions).
-5. After the release fix is merged and validated, open **Actions → Release →
+5. When ready to release, open **Actions → Release →
    Run workflow**, select `main`, and run it. Only the `main` branch is eligible.
    Check the run's logs, the GitHub release, TestPyPI and PyPI before announcing a
    release. The workflow currently uses API tokens for both registries; it does
