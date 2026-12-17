@@ -43,6 +43,7 @@ nav:
   - Architecture: architecture.md
   - API Reference:
     - Solver: api_reference/solver.md
+    - Scoring rules: api_reference/objective.md
     - Models: api_reference/models.md
     - Neighbourhood Rule: api_reference/neighbourhood.md
     - Utils: api_reference/utils.md

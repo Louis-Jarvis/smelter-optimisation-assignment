@@ -1,18 +1,8 @@
 # Package Architecture
 
-`main.py` runs the next-ascent demo. The top-level script `scripts/arena.py` compares next ascent,
-steepest ascent, and next ascent with random restarts from the same bundled
-arrangement and with the same budget.
-
 ```mermaid
 flowchart TD
-    Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
-    Arena["scripts/arena.py · Solver Arena"] -->|compares| Next
-    Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
-    Arena -->|compares| Restart["solver.RandomRestartSolver"]
     Restart -->|runs each start through| Next
-    Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
-    Arena -->|loads initial arrangement| Data
     Initial["initial_solution.csv"] -->|supplies pot composition| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
     Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
@@ -21,7 +11,8 @@ flowchart TD
     Swap -->|swaps pots across crucibles| Models
     Shared -->|scores arrangements| Objective["ObjectiveFunction"]
     Objective -->|default rule| Value["QualityObjective"]
-    Quality["quality.csv"] -->|supplies thresholds and prices| Value
+    Quality["quality.csv"] -->|supplies thresholds and prices| DataQuality["utils.load_quality_tiers"]
+    DataQuality -->|provides tiers| Value
     Value -->|uses pot composition| Models
 ```
 
@@ -83,43 +74,23 @@ Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
 
-## How a swap is made
 
-A swap records two pot positions in different crucibles. The same swap can be
-applied to the latest arrangement each time the solver checks it. For a saved
-solution, the changed crucibles get new contents; the other crucibles can be
-safely shared because the saved contents cannot be changed in place.
+For example, a rule that rewards the first pot's index can inspect the whole
+arrangement. Pass an instance to a solver; its default rule uses the bundled
+quality tiers instead.
 
-```mermaid
-flowchart LR
-    A["Current arrangement"] --> M["Choose two pot positions"]
-    M --> S["Swap the two pots"]
-    S --> N["New arrangement"]
-    A --> U["Unchanged crucibles"]
-    U --> N
+```python
+from smelter_optimisation import ObjectiveFunction, NextAscentSolver, SwapTwoPotsRule
+
+class FirstPotObjective(ObjectiveFunction):
+    """Prefer arrangements whose first pot has a higher index."""
+
+    def evaluate(self, crucibles):
+        return float(crucibles[0].pots[0].index)
+
+solver = NextAscentSolver(SwapTwoPotsRule(), objective=FirstPotObjective())
 ```
 
-The swap rule checks each pair of different crucibles once. For the bundled
-arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
-
-## How the solver avoids rescoring every crucible
-
-For a scoring rule that adds independent crucible values, the solver remembers
-those values for the current arrangement. A swap changes only two crucibles, so
-it recalculates those two values and combines them with the remembered values.
-When the solver accepts the swap, it updates those two saved values. Rules that
-need the entire arrangement continue to use the full calculation.
-
-```mermaid
-flowchart LR
-    A["Current crucible values"] --> B["Try a swap"]
-    B --> C["Recalculate two values"]
-    C --> D{"Accept swap?"}
-    D -->|Yes| E["Update the two saved values"]
-    D -->|No| A
-    E --> A
-```
-
-The final total is summed in the same order as the full calculation, which
-avoids accumulating rounding differences across accepted swaps. Pass
-`incremental=False` to compare against full scoring.
+To use different quality tiers, construct `QualityObjective` with rows of
+`(minimum aluminium, maximum iron, value)` in increasing quality order. The
+first row is a sentinel and does not pay a value.

@@ -19,6 +19,7 @@ from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
 from smelter_optimisation.objective import AdditiveObjectiveFunction, ObjectiveFunction, QualityObjective
 from smelter_optimisation.plotting import plot_best_so_far
+from smelter_optimisation.utils import load_quality_tiers
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +183,7 @@ class _AscentSolver(_SolverWithResults):
         incremental: bool = True,
     ) -> None:
         self.incremental = incremental
-        self.objective = objective if objective is not None else QualityObjective()
+        self.objective = objective if objective is not None else QualityObjective(load_quality_tiers())
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
         super().__init__()
@@ -256,7 +257,9 @@ class _AscentSolver(_SolverWithResults):
                 and type(self.neighbourhood_rule) is SwapTwoPotsRule):
             evaluator = AdditiveEvaluator(_snapshot(initial_solution), self.objective)
         initial_value = evaluator.value if evaluator is not None else score(initial_solution)
-        active_value = best_value = self._best_value = self._score(initial_value)
+        active_value = self._score(initial_value)
+        best_value = active_value
+        self._best_value = active_value
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
@@ -286,7 +289,8 @@ class _AscentSolver(_SolverWithResults):
                 if value > best_value:
                     self._best_solution = (list(candidate.apply(evaluator.solution))
                                            if evaluator is not None else candidate)
-                    best_value = self._best_value = value
+                    best_value = value
+                    self._best_value = value
 
                 if value - active_value > TOL and value > move_value:
                     move = candidate
