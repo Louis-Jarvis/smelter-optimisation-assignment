@@ -25,7 +25,8 @@ def main() -> None:
     args.output.mkdir(parents=True, exist_ok=False)
 
     initial = load_initial_solution()
-    results = [(name, solver.optimise(initial, max_iter=args.budget)) for name, solver in make_solvers()]
+    solvers = make_solvers()
+    results = [(name, solver.optimise(initial, max_iter=args.budget)) for name, solver in solvers]
     plt.rcParams.update(
         {
             "font.family": "serif",
@@ -68,7 +69,7 @@ def main() -> None:
         "",
         f"- 🗓️ Report directory (UTC): `{args.output.name}`",
         f"- 🔖 Source commit: `{commit}`",
-        f"- Runner: {runner}; Python {platform.python_version()}",
+        f"- Runner: {runner}; Python {platform.python_version()}; Poetry {os.getenv('POETRY_VERSION', 'not provided')}",
         "- Data: bundled `initial_solution.csv` and `quality.csv`",
         "- 🎯 Objective: sum of crucible quality-tier values in dollars",
         f"- Budget: {args.budget} candidate evaluations per solver; random restart seed 0",
@@ -84,6 +85,14 @@ def main() -> None:
             f"| {name} | {result.initial_value:.2f} | {result.best_value:.2f} | "
             f"{result.evaluation_count} | {result.elapsed_seconds:.3f} | {result.stopping_reason} |"
         )
+    lines.extend(["", "## Solver settings", ""])
+    for (name, solver), (_, result) in zip(solvers, results, strict=True):
+        settings = dict(result.metadata)
+        settings["incremental"] = solver.incremental
+        if hasattr(solver, "prune_rejections"):
+            settings["prune_rejections"] = solver.prune_rejections
+        details = ", ".join(f"{key}={value}" for key, value in settings.items())
+        lines.append(f"- **{name}**: `{details}`")
     lines.extend(
         [
             "",

@@ -3,24 +3,12 @@ name: Solver benchmark
 on:
   pull_request:
     paths:
-      - 'smelter_optimisation/solver.py'
-      - 'smelter_optimisation/objective.py'
-      - 'smelter_optimisation/evaluation.py'
-      - 'smelter_optimisation/neighbourhood_rule.py'
-      - 'smelter_optimisation/models.py'
-      - 'smelter_optimisation/config.py'
-      - 'smelter_optimisation/utils.py'
+      - 'smelter_optimisation/**/*.py'
       - 'smelter_optimisation/data/**'
   push:
     branches: [main]
     paths:
-      - 'smelter_optimisation/solver.py'
-      - 'smelter_optimisation/objective.py'
-      - 'smelter_optimisation/evaluation.py'
-      - 'smelter_optimisation/neighbourhood_rule.py'
-      - 'smelter_optimisation/models.py'
-      - 'smelter_optimisation/config.py'
-      - 'smelter_optimisation/utils.py'
+      - 'smelter_optimisation/**/*.py'
       - 'smelter_optimisation/data/**'
   workflow_dispatch:
 
@@ -42,6 +30,8 @@ jobs:
           python-version: '3.11'
       - uses: abatilo/actions-poetry@v2
       - run: poetry install
+      - name: Record Poetry version
+        run: echo "POETRY_VERSION=$(poetry --version | awk '{gsub(/[()]/, ""); print $3}')" >> "$GITHUB_ENV"
       - name: Choose report timestamp
         id: report
         run: echo "directory=$(date -u +%Y-%m-%d-%H-%M-%S)" >> "$GITHUB_OUTPUT"

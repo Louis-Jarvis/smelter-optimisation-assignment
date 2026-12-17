@@ -11,13 +11,14 @@ from smelter_optimisation.plotting import plot_best_so_far
 from smelter_optimisation.solver import (
     NextAscentSolver,
     RandomRestartSolver,
+    SmeltingOptimisationSolver,
     SteepestAscentSolver,
     SweepNextAscentSolver,
 )
 from smelter_optimisation.utils import load_initial_solution
 
 
-def make_solvers():
+def make_solvers() -> tuple[tuple[str, SmeltingOptimisationSolver], ...]:
     """Construct the four solvers used by the arena and benchmark."""
     neighbourhood = SwapTwoPotsRule()
     return (
