@@ -51,3 +51,17 @@ and recorded settings. The [solver guide](solvers.md) explains acceptance rules.
 Summaries are written after each solver finishes, outside its measured solver
 time. `--log-level WARNING` suppresses summaries; `--log-level INFO` shows them.
 The solvers themselves use Python's standard logging.
+
+## Automated benchmark reports
+
+Algorithm and bundled-input changes run the four solvers with a shared budget of
+500 candidate evaluations. Pull requests provide a report as a workflow artifact.
+After changes reach `main`, the workflow also commits a timestamped report to the
+[repository reports folder](https://github.com/Louis-Jarvis/smelter-optimisation-assignment/tree/main/reports).
+Each directory name uses UTC in `YYYY-MM-DD-HH-MM-SS` format.
+
+Each report records the source commit, runner, input data, objective, random seed,
+scores, evaluation counts, elapsed times and stopping reasons. Times are single-run
+observations and can vary with runner load. A report-commit failure leaves the
+artifact available in the workflow run. Repository rules must allow GitHub Actions
+to commit to `main` for automatic publication.

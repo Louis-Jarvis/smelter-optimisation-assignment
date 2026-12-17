@@ -1,0 +1,97 @@
+name: Solver benchmark
+
+on:
+  pull_request:
+    paths:
+      - 'smelter_optimisation/solver.py'
+      - 'smelter_optimisation/objective.py'
+      - 'smelter_optimisation/evaluation.py'
+      - 'smelter_optimisation/neighbourhood_rule.py'
+      - 'smelter_optimisation/models.py'
+      - 'smelter_optimisation/config.py'
+      - 'smelter_optimisation/utils.py'
+      - 'smelter_optimisation/data/**'
+  push:
+    branches: [main]
+    paths:
+      - 'smelter_optimisation/solver.py'
+      - 'smelter_optimisation/objective.py'
+      - 'smelter_optimisation/evaluation.py'
+      - 'smelter_optimisation/neighbourhood_rule.py'
+      - 'smelter_optimisation/models.py'
+      - 'smelter_optimisation/config.py'
+      - 'smelter_optimisation/utils.py'
+      - 'smelter_optimisation/data/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: abatilo/actions-poetry@v2
+      - run: poetry install
+      - name: Choose report timestamp
+        id: report
+        run: echo "directory=$(date -u +%Y-%m-%d-%H-%M-%S)" >> "$GITHUB_OUTPUT"
+      - name: Generate solver report
+        run: poetry run python -m scripts.benchmark_report --budget 500 --output "reports/${{ steps.report.outputs.directory }}"
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: solver-benchmark-${{ steps.report.outputs.directory }}
+          path: reports/${{ steps.report.outputs.directory }}/
+          if-no-files-found: error
+    outputs:
+      directory: ${{ steps.report.outputs.directory }}
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: benchmark
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: solver-benchmark-${{ needs.benchmark.outputs.directory }}
+          path: report-download
+      - name: Commit report to main
+        env:
+          REPORT_DIRECTORY: ${{ needs.benchmark.outputs.directory }}
+        run: |
+          set -euo pipefail
+          destination="reports/$REPORT_DIRECTORY"
+          if [ -e "$destination" ]; then
+            echo "A report already exists at $destination; refusing to overwrite it." >&2
+            exit 1
+          fi
+          mkdir -p "$destination"
+          cp report-download/* "$destination/"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$destination"
+          git commit -m "chore: record solver benchmark $REPORT_DIRECTORY"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          echo 'Unable to publish the report after three attempts. Download the workflow artifact.' >&2
+          exit 1

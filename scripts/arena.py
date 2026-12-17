@@ -1,4 +1,4 @@
-"""Compare three hill-climbing solvers on the bundled pot arrangement."""
+"""Compare four hill-climbing solvers on the bundled pot arrangement."""
 
 import argparse
 import sys
@@ -17,6 +17,17 @@ from smelter_optimisation.solver import (
 from smelter_optimisation.utils import load_initial_solution
 
 
+def make_solvers():
+    """Construct the four solvers used by the arena and benchmark."""
+    neighbourhood = SwapTwoPotsRule()
+    return (
+        ("Next ascent", NextAscentSolver(neighbourhood)),
+        ("Steepest ascent", SteepestAscentSolver(neighbourhood)),
+        ("Sweep next ascent", SweepNextAscentSolver(neighbourhood)),
+        ("Next ascent with random restarts", RandomRestartSolver(neighbourhood, seed=0)),
+    )
+
+
 def main() -> None:
     """Run the solvers with a shared starting arrangement and evaluation budget."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -31,13 +42,7 @@ def main() -> None:
     logger.add(sys.stdout, level=args.log_level, format="{message}")
 
     initial_solution = load_initial_solution()
-    neighbourhood = SwapTwoPotsRule()
-    runs = (
-        ("Next ascent", NextAscentSolver(neighbourhood)),
-        ("Steepest ascent", SteepestAscentSolver(neighbourhood)),
-        ("Sweep next ascent", SweepNextAscentSolver(neighbourhood)),
-        ("Next ascent with random restarts", RandomRestartSolver(neighbourhood, seed=0)),
-    )
+    runs = make_solvers()
     results = []
     for label, solver in runs:
         result = solver.optimise(initial_solution, max_iter=args.budget)
