@@ -6,37 +6,39 @@ implementation of one particular neighbourhood rule; other rules can generate
 different neighbourhoods. See the [swap architecture](../swap-architecture.md)
 for a worked example and memory considerations.
 
-It defines the neighbourhood function $N(x)$ for a given solution $x$.
-
-The neighborhood $N(x)$ is defined as:
-
-$$
-N(x) = \{ y(x, p_1, p_2, c_1, c_2) : p_1 = 0, \dots, 50, \, p_2 = 0, \dots, 50, \, p_1 \neq p_2, \, c_1 \neq c_2 \}
-$$
-
-Where:
-
-- $p_1$: Index of the first pot.
-- $p_2$: Index of the second pot.
-- $c_1$: Index of the first crucible.
-- $c_2$: Index of the second crucible.
-- $x$: The current solution.
-
-Each neighbor $y(x, p_1, p_2, c_1, c_2)$ is defined as:
+Let $x_{c,p}$ denote the pot at position $p$ in crucible $c$ of the current
+arrangement $x$. For $m$ crucibles, let $n_c$ be the number of pots in
+crucible $c$. Indices are zero-based. A move selects two different crucibles
+$c_1 < c_2$ and one pot position in each:
 
 $$
-y(x, p_1, p_2, c_1, c_2) = \{ y_1, y_2, \dots, y_{17} \}
+0 \leq c_1 < c_2 < m, \qquad
+0 \leq p_1 < n_{c_1}, \qquad 0 \leq p_2 < n_{c_2}.
 $$
 
-For each element $y_i$ in the neighbor:
+The resulting arrangement $y = y(x, c_1, p_1, c_2, p_2)$ exchanges those
+pots and leaves every other position unchanged:
 
 $$
-y_i =
+y_{c,p} =
 \begin{cases}
-x_{p_1}, & \text{if } i = p_1 \text{ and } c_1 \neq c_2, \\
-x_{p_2}, & \text{if } i = p_2 \text{ and } c_1 \neq c_2, \\
-x_i, & \text{otherwise.}
+x_{c_2,p_2}, & \text{if } (c,p) = (c_1,p_1), \\
+x_{c_1,p_1}, & \text{if } (c,p) = (c_2,p_2), \\
+x_{c,p}, & \text{otherwise.}
 \end{cases}
 $$
+
+The neighbourhood is the set of all arrangements produced by these swaps:
+
+$$
+N(x) = \left\{ y(x,c_1,p_1,c_2,p_2) :
+0 \leq c_1 < c_2 < m,\;
+0 \leq p_1 < n_{c_1},\;
+0 \leq p_2 < n_{c_2} \right\}.
+$$
+
+For the bundled arrangement, $m=17$ and each $n_c=3$, so this rule generates
+$\binom{17}{2} \times 3 \times 3 = 1{,}224$ swaps. Pot positions can have the
+same number in different crucibles; the crucible indices distinguish them.
 
 ::: smelter_optimisation.neighbourhood_rule
