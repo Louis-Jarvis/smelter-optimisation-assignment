@@ -65,8 +65,7 @@ make docs
 For the workflow, publishing setup and versioning, see the [CI/CD and release guide](docs/cicd.md).
 
 ## Releasing
-See the [known release blocker](docs/cicd.md#known-release-blocker) before publishing.
-Once it is fixed, open **Actions → Release → Run workflow** on GitHub and select
+Open **Actions → Release → Run workflow** on GitHub and select
 `main` when you're ready to publish. Pull requests and pushes to `main` still run CI
 automatically, and pushes to `main` deploy the documentation.
 
