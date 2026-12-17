@@ -1,30 +1,39 @@
 """Scoring rules for arrangements of crucibles."""
 
 from abc import ABC, abstractmethod
-from importlib import resources
 from math import isfinite
 
 import numpy as np
-import pandas as pd
 
 from smelter_optimisation.config import TOL
 from smelter_optimisation.models import Crucible
 
 
 class ObjectiveFunction(ABC):
-    """Score an arrangement; larger values are better."""
+    """Define how a solver scores a complete arrangement of crucibles.
+
+    Subclasses implement ``evaluate`` and return a finite number. Solvers seek
+    larger scores, so the rule can represent any goal expressed that way.
+    """
 
     @abstractmethod
     def evaluate(self, crucibles: list[Crucible]) -> float:
         """Return a finite score for the whole arrangement."""
+        raise NotImplementedError
 
 
 class AdditiveObjectiveFunction(ObjectiveFunction):
-    """Score an arrangement by adding independent crucible scores."""
+    """Define a score that is the sum of separate crucible scores.
+
+    Subclasses implement ``evaluate_crucible``; this class adds those values
+    to score the whole arrangement. Use ``ObjectiveFunction`` directly when
+    a crucible's score depends on other crucibles.
+    """
 
     @abstractmethod
     def evaluate_crucible(self, crucible: Crucible) -> float:
         """Return the score for one crucible."""
+        raise NotImplementedError
 
     def evaluate(self, crucibles: list[Crucible]) -> float:
         """Return the sum of the crucible scores."""
@@ -32,19 +41,32 @@ class AdditiveObjectiveFunction(ObjectiveFunction):
 
 
 class QualityObjective(AdditiveObjectiveFunction):
-    """Apply the bundled quality thresholds and prices to each crucible."""
+    """Value crucibles using aluminium and iron quality tiers.
 
-    def __init__(self, tiers=None) -> None:
-        if tiers is None:
-            path = resources.files("smelter_optimisation.data").joinpath("quality.csv")
-            with path.open("r", encoding="utf-8") as source:
-                table = pd.read_csv(source)
-            tiers = table[["QualityMinAl", "QualityMaxFe", "QualityValue"]].itertuples(index=False, name=None)
+    Each tier contains a minimum average aluminium percentage, a maximum
+    average iron percentage and a value, in that order. Provide tiers from
+    lowest to highest quality: minimum aluminium and value cannot decrease,
+    and maximum iron cannot increase. The first row is retained as a sentinel
+    and is not paid; a crucible that matches no later row scores zero.
+
+    Args:
+        tiers (iterable): Rows of (minimum aluminium, maximum iron, value).
+            Values must be finite numbers.
+    """
+
+    deterministic = True
+
+    def __init__(self, tiers) -> None:
         self._tiers = tuple(tuple(map(float, row)) for row in tiers)
-        if not self._tiers or any(len(row) != 3 or not all(map(isfinite, row)) for row in self._tiers):
+        if not self._tiers:
             raise ValueError("Quality tiers must contain finite aluminium, iron and value entries")
+        for tier in self._tiers:
+            if len(tier) != 3 or not all(isfinite(value) for value in tier):
+                raise ValueError("Quality tiers must contain finite aluminium, iron and value entries")
         for previous, current in zip(self._tiers, self._tiers[1:]):
-            if current[0] < previous[0] or current[1] > previous[1] or current[2] < previous[2]:
+            previous_al, previous_fe, previous_value = previous
+            min_al, max_fe, value = current
+            if min_al < previous_al or max_fe > previous_fe or value < previous_value:
                 raise ValueError("Quality tiers must be ordered from lowest to highest quality")
 
     def evaluate_crucible(self, crucible: Crucible) -> float:

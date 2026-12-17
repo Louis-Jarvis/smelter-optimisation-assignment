@@ -7,17 +7,19 @@ from smelter_optimisation import ObjectiveFunction, QualityObjective
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
-from smelter_optimisation.utils import calc_crucible_value, load_initial_solution
+from smelter_optimisation.utils import calc_crucible_value, load_initial_solution, load_quality_tiers
 
 
 class FirstPotObjective(ObjectiveFunction):
+    """Score only the index of the first pot to exercise whole-arrangement rules."""
+
     def evaluate(self, crucibles):
         return float(crucibles[0].pots[0].index)
 
 
 def test_default_quality_matches_existing_scoring():
     solution = load_initial_solution()
-    objective = QualityObjective()
+    objective = QualityObjective(load_quality_tiers())
     assert objective.evaluate(solution) == pytest.approx(sum(map(calc_crucible_value, solution)))
     assert objective.evaluate(solution) == pytest.approx(736.25)
 

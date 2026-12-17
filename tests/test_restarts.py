@@ -7,6 +7,7 @@ import pytest
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
 from smelter_optimisation.objective import QualityObjective
+from smelter_optimisation.utils import load_quality_tiers
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SweepNextAscentSolver
 
 
@@ -146,7 +147,7 @@ def test_per_ascent_limit_does_not_count_as_completed(two_crucibles):
 def test_factory_does_not_silently_ignore_an_objective():
     rule = SwapTwoPotsRule()
     with pytest.raises(ValueError, match="factory"):
-        RandomRestartSolver(rule, objective=QualityObjective(), ascent_factory=lambda: NextAscentSolver(rule))
+        RandomRestartSolver(rule, objective=QualityObjective(load_quality_tiers()), ascent_factory=lambda: NextAscentSolver(rule))
 
 
 def test_restart_timing_keeps_child_and_wrapper_durations_separate(two_crucibles):

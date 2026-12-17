@@ -17,7 +17,18 @@ def _size(group):
 
 @dataclass(frozen=True)
 class SwapMove:
-    """A swap between two pot positions in different crucibles."""
+    """Describe a swap between two pot positions in different crucibles.
+
+    A move stores positions rather than pots or a resulting arrangement, so it
+    can be applied to the current solution whenever the solver considers it.
+    The original arrangement is left unchanged.
+
+    Args:
+        crucible_a: Index of the first crucible.
+        pot_a: Position of the pot within the first crucible.
+        crucible_b: Index of the second crucible; must be greater than crucible_a.
+        pot_b: Position of the pot within the second crucible.
+    """
 
     crucible_a: int
     pot_a: int
@@ -26,23 +37,28 @@ class SwapMove:
 
     def apply(self, solution):
         """Return the arrangement after applying this swap to the current state."""
-        a, i, b, j = self.crucible_a, self.pot_a, self.crucible_b, self.pot_b
-        if a < 0 or i < 0 or j < 0 or a >= b or b >= len(solution):
+        first, second = self.crucible_a, self.crucible_b
+        first_pot, second_pot = self.pot_a, self.pot_b
+        if first < 0 or first_pot < 0 or second_pot < 0 or first >= second or second >= len(solution):
             raise ValueError("A swap needs two different crucibles and valid pot positions")
-        if i >= _size(solution[a]) or j >= _size(solution[b]):
+        if first_pot >= _size(solution[first]) or second_pot >= _size(solution[second]):
             raise ValueError("A pot position is outside its crucible")
         if isinstance(solution, np.ndarray):
             result = deepcopy(solution) if solution.dtype.hasobject else solution.copy()
-            result[a][i], result[b][j] = result[b][j], result[a][i]
+            result[first][first_pot], result[second][second_pot] = result[second][second_pot], result[first][first_pot]
             return result
         legacy = not isinstance(solution, Solution)
         current = Solution(solution, pots_per_crucible=None) if legacy else solution
-        result = current._swapped(a, i, b, j)
+        result = current._swapped(first, first_pot, second, second_pot)
         return list(result) if legacy else result
 
 
 class NeighbourhoodRule(ABC):
-    """Interface to generate neighbouring solutions."""
+    """Define how a solver obtains candidate arrangements from its current one.
+
+    Implementations yield neighbours in the order in which the solver will
+    consider them. The solver decides whether to accept each candidate.
+    """
 
     @abstractmethod
     def generate_neighbours(self, current_solution):
@@ -71,11 +87,11 @@ class SwapTwoPotsRule(NeighbourhoodRule):
             if self.pots_per_crucible < 0 or any(size < self.pots_per_crucible for size in sizes):
                 raise ValueError("The number of pots exceeds a crucible")
             sizes = [self.pots_per_crucible] * count
-        for a in range(count):
-            for b in range(a + 1, count):
-                for i in range(sizes[a]):
-                    for j in range(sizes[b]):
-                        yield SwapMove(a, i, b, j)
+        for first in range(count):
+            for second in range(first + 1, count):
+                for first_pot in range(sizes[first]):
+                    for second_pot in range(sizes[second]):
+                        yield SwapMove(first, first_pot, second, second_pot)
 
     def generate_neighbours(self, current_solution):
         """Yield a fresh arrangement for each swap."""
