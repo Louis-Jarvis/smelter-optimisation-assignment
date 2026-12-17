@@ -2,7 +2,6 @@
 
 [![Python package](https://github.com/louis-jarvis/smelter-optimisation-assignment/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/louis-jarvis/smelter-optimisation-assignment/actions/workflows/ci-cd.yml)
 [![Documentation Status](https://img.shields.io/badge/docs-mkdocs-blue)](https://louis-jarvis.github.io/smelter-optimisation-assignment/)
-[![Version](https://img.shields.io/badge/version-0.1.0-brightgreen)](https://github.com/louis-jarvis/smelter-optimisation-assignment)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/louis-jarvis/smelter-optimisation-assignment/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/smelter-optimisation)](https://pypi.org/project/smelter-optimisation/)
 
