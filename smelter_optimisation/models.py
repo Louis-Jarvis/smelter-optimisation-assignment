@@ -129,6 +129,8 @@ class Solution:
         left, right = list(groups[a]), list(groups[b])
         left[i], right[j] = right[j], left[i]
         groups[a], groups[b] = tuple(left), tuple(right)
+        # The swap preserves the validated pot IDs and group sizes, so reuse the
+        # unchanged immutable groups without rebuilding and validating them.
         result = object.__new__(Solution)
         result._crucibles = tuple(groups)
         return result

@@ -7,7 +7,7 @@ from smelter_optimisation.models import Crucible, Pot, Solution
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.objective import AdditiveObjectiveFunction, QualityObjective
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
-from smelter_optimisation.utils import load_initial_solution
+from smelter_optimisation.utils import load_initial_solution, load_quality_tiers
 
 
 class CountingObjective(AdditiveObjectiveFunction):
@@ -39,7 +39,7 @@ def test_cache_scores_two_crucibles_and_updates_only_after_acceptance():
 def test_random_swaps_match_full_scoring():
     rng = Random(7)
     initial = load_initial_solution()
-    for objective in (QualityObjective(), CountingObjective()):
+    for objective in (QualityObjective(load_quality_tiers()), CountingObjective()):
         evaluator = AdditiveEvaluator(initial, objective)
         for _ in range(30):
             moves = list(SwapTwoPotsRule().generate_moves(evaluator.solution))

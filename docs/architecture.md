@@ -1,18 +1,8 @@
 # Package Architecture
 
-`main.py` runs the next-ascent demo. The top-level script `scripts/arena.py` compares next ascent,
-steepest ascent, and next ascent with random restarts from the same bundled
-arrangement and with the same budget.
-
 ```mermaid
 flowchart TD
-    Demo["main.py · headless demo"] -->|runs| Next["solver.NextAscentSolver"]
-    Arena["scripts/arena.py · Solver Arena"] -->|compares| Next
-    Arena -->|compares| Steepest["solver.SteepestAscentSolver"]
-    Arena -->|compares| Restart["solver.RandomRestartSolver"]
     Restart -->|runs each start through| Next
-    Demo -->|loads initial arrangement| Data["utils.load_initial_solution"]
-    Arena -->|loads initial arrangement| Data
     Initial["initial_solution.csv"] -->|supplies pot composition| Data
     Data -->|constructs| Models["models · Pot and Crucible"]
     Next -->|commits first improvement| Shared["Shared solver loop · evaluation, history, stopping"]
@@ -21,7 +11,8 @@ flowchart TD
     Swap -->|swaps pots across crucibles| Models
     Shared -->|scores arrangements| Objective["ObjectiveFunction"]
     Objective -->|default rule| Value["QualityObjective"]
-    Quality["quality.csv"] -->|supplies thresholds and prices| Value
+    Quality["quality.csv"] -->|supplies thresholds and prices| DataQuality["utils.load_quality_tiers"]
+    DataQuality -->|provides tiers| Value
     Value -->|uses pot composition| Models
 ```
 
@@ -53,10 +44,14 @@ Iron makes up the remainder of each pot. The starting value is
 To check the optimum, pair pot 0 with each of the ten possible pairs from
 pots 1–5 and put the three remaining pots in the second crucible. This covers
 every arrangement up to exchanging the two crucibles. The highest total is
-\$44.53 + \$72.56 = **\$117.09**, reached by both `{0, 1, 3} | {2, 4, 5}` and
-`{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
-arrangement in 17 candidate evaluations and steepest ascent reaches the
-second in 18. Each count includes the final scan for further improvements.
+\$44.53 + \$72.56 = **\$117.09**. Two arrangements reach it:
+
+- `{0, 1, 3} | {2, 4, 5}`
+- `{0, 2, 3} | {1, 4, 5}`
+
+With enough budget, next ascent reaches the first arrangement in 17 candidate
+evaluations and steepest ascent reaches the second in 18. Each count includes
+the final scan for further improvements.
 
 ## How the solver scores an arrangement
 
@@ -82,47 +77,44 @@ that are not finite numbers.
 Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
+See the [objective architecture](objective-architecture.md) for the interfaces,
+default pricing, and incremental scoring.
+
+
+For example, a rule that rewards the first pot's index can inspect the whole
+arrangement. Pass an instance to a solver; its default rule uses the bundled
+quality tiers instead.
+
+```python
+from smelter_optimisation import ObjectiveFunction, NextAscentSolver, SwapTwoPotsRule
+
+class FirstPotObjective(ObjectiveFunction):
+    """Prefer arrangements whose first pot has a higher index."""
+
+    def evaluate(self, crucibles):
+        return float(crucibles[0].pots[0].index)
+
+solver = NextAscentSolver(SwapTwoPotsRule(), objective=FirstPotObjective())
+```
+
+To use different quality tiers, construct `QualityObjective` with rows of
+`(minimum aluminium, maximum iron, value)` in increasing quality order. The
+first row is a sentinel and does not pay a value.
 
 ## How a swap is made
 
-A swap records two pot positions in different crucibles. The same swap can be
-applied to the latest arrangement each time the solver checks it. For a saved
-solution, the changed crucibles get new contents; the other crucibles can be
-safely shared because the saved contents cannot be changed in place.
-
-```mermaid
-flowchart LR
-    A["Current arrangement"] --> M["Choose two pot positions"]
-    M --> S["Swap the two pots"]
-    S --> N["New arrangement"]
-    A --> U["Unchanged crucibles"]
-    U --> N
-```
-
 The swap rule checks each pair of different crucibles once. For the bundled
-arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
+arrangement, 17 crucibles with three pots each give 1,224 possible swaps. See
+the [swap architecture](swap-architecture.md) for an example, the class
+responsibilities, and how the implementation uses memory.
 
 ## How the solver avoids rescoring every crucible
 
-For a scoring rule that adds independent crucible values, the solver remembers
-those values for the current arrangement. A swap changes only two crucibles, so
-it recalculates those two values and combines them with the remembered values.
-When the solver accepts the swap, it updates those two saved values. Rules that
-need the entire arrangement continue to use the full calculation.
-
-```mermaid
-flowchart LR
-    A["Current crucible values"] --> B["Try a swap"]
-    B --> C["Recalculate two values"]
-    C --> D{"Accept swap?"}
-    D -->|Yes| E["Update the two saved values"]
-    D -->|No| A
-    E --> A
-```
-
-The final total is summed in the same order as the full calculation, which
-avoids accumulating rounding differences across accepted swaps. Pass
-`incremental=False` to compare against full scoring.
+For additive scoring rules, the solver remembers the current value of each
+crucible. It scores only the two changed crucibles for a candidate swap, and
+updates the saved values if the move is accepted. The total is summed in the
+same order as full scoring. Whole-arrangement rules and custom neighbourhoods
+use full scoring; pass `incremental=False` to do so explicitly.
 
 ## How sweep next ascent works
 

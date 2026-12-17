@@ -5,6 +5,7 @@ import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from dataclasses import dataclass, replace
+from enum import Enum
 from itertools import islice
 from math import isfinite
 from random import Random
@@ -19,6 +20,7 @@ from smelter_optimisation.models import Crucible, Solution
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
 from smelter_optimisation.objective import AdditiveObjectiveFunction, ObjectiveFunction, QualityObjective
 from smelter_optimisation.plotting import plot_best_so_far
+from smelter_optimisation.utils import load_quality_tiers
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,17 @@ logger = logging.getLogger(__name__)
 
 def _snapshot(crucibles):
     return Solution(crucibles, pots_per_crucible=None)
+
+
+class StoppingReason(str, Enum):
+    """Why a solver stopped searching."""
+
+    LOCAL_OPTIMUM = "local_optimum"
+    BUDGET_EXHAUSTED = "budget_exhausted"
+    RESTART_LIMIT = "restart_limit"
+
+    def __str__(self) -> str:
+        return self.value
 
 
 @dataclass(frozen=True)
@@ -60,7 +73,7 @@ class RestartSummary:
     elapsed_seconds: float
     evaluation_at_start: int
     accepted_move_count: int
-    stopping_reason: str
+    stopping_reason: StoppingReason
 
 
 @dataclass(frozen=True)
@@ -77,7 +90,7 @@ class SolverResult:
     acceptance_events: tuple[AcceptanceEvent, ...]
     evaluation_count: int
     accepted_move_count: int
-    stopping_reason: str
+    stopping_reason: StoppingReason
     converged: bool
     elapsed_seconds: float
     restart_history: tuple[RestartSummary, ...] = ()
@@ -102,7 +115,7 @@ class _SolverWithResults(SmeltingOptimisationSolver):
 
     def _reset_results(self) -> None:
         self.converged = False
-        self.stopping_reason: str | None = None
+        self.stopping_reason: StoppingReason | None = None
         self.objective_value_history: list[float] = []
         self._num_iter = 0
         self._skipped_moves = 0
@@ -184,7 +197,7 @@ class _AscentSolver(_SolverWithResults):
         incremental: bool = True,
     ) -> None:
         self.incremental = incremental
-        self.objective = objective if objective is not None else QualityObjective()
+        self.objective = objective if objective is not None else QualityObjective(load_quality_tiers())
         self.neighbourhood_rule = neighbourhood
         self.verbose = verbose
         super().__init__()
@@ -217,7 +230,7 @@ class _AscentSolver(_SolverWithResults):
             ("objective", type(self.objective).__name__),
         ))
         self.result = result
-        if self.stopping_reason == "budget_exhausted":
+        if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
         return result
 
@@ -259,7 +272,9 @@ class _AscentSolver(_SolverWithResults):
                 and type(self.neighbourhood_rule) is SwapTwoPotsRule):
             evaluator = AdditiveEvaluator(_snapshot(initial_solution), self.objective)
         initial_value = evaluator.value if evaluator is not None else score(initial_solution)
-        active_value = best_value = self._best_value = self._score(initial_value)
+        active_value = self._score(initial_value)
+        best_value = active_value
+        self._best_value = active_value
         self.objective_value_history = [active_value]
         self._final_solution, self._final_value = active_solution, active_value
 
@@ -289,7 +304,8 @@ class _AscentSolver(_SolverWithResults):
                 if value > best_value:
                     self._best_solution = (list(candidate.apply(evaluator.solution))
                                            if evaluator is not None else candidate)
-                    best_value = self._best_value = value
+                    best_value = value
+                    self._best_value = value
 
                 if value - active_value > TOL and value > move_value:
                     move = candidate
@@ -308,7 +324,7 @@ class _AscentSolver(_SolverWithResults):
             else:
                 if move is None:
                     self.converged = True
-                    self.stopping_reason = "local_optimum"
+                    self.stopping_reason = StoppingReason.LOCAL_OPTIMUM
                     logger.info("Converged")
                     return
 
@@ -325,7 +341,7 @@ class _AscentSolver(_SolverWithResults):
             self._final_solution, self._final_value = active_solution, active_value
             self._acceptances.append(AcceptanceEvent(move_index, move_value))
 
-        self.stopping_reason = "budget_exhausted"
+        self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
 
 
 class NextAscentSolver(_AscentSolver):
@@ -411,7 +427,7 @@ class SweepNextAscentSolver(_AscentSolver):
                     self._skipped_moves += 1
                     continue
                 if max_iter is not None and self._num_iter >= max_iter:
-                    self.stopping_reason = "budget_exhausted"
+                    self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
                     return
                 changes = None
                 if evaluator is not None:
@@ -451,9 +467,9 @@ class SweepNextAscentSolver(_AscentSolver):
                     ))
             if not improved:
                 self.converged = True
-                self.stopping_reason = "local_optimum"
+                self.stopping_reason = StoppingReason.LOCAL_OPTIMUM
                 return
-        self.stopping_reason = "budget_exhausted"
+        self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
 
 
 class RandomRestartSolver(_SolverWithResults):
@@ -533,14 +549,16 @@ class RandomRestartSolver(_SolverWithResults):
             final_solution, final_value = child._final_solution, child._final_value
 
             if not child.converged:
-                self.stopping_reason = "budget_exhausted"
+                self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
                 break
             if self.restarts_completed >= self.max_restarts:
                 self.converged = True
-                self.stopping_reason = "restart_limit" if self.restarts_completed else child.stopping_reason
+                self.stopping_reason = (
+                    StoppingReason.RESTART_LIMIT if self.restarts_completed else child.stopping_reason
+                )
                 break
             if self._num_iter >= max_iter:
-                self.stopping_reason = "budget_exhausted"
+                self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
                 break
             pots = [pot for crucible in initial_solution for pot in crucible.pots]
             rng.shuffle(pots)
@@ -548,7 +566,7 @@ class RandomRestartSolver(_SolverWithResults):
             start = [Crucible(list(islice(shuffled_pots, len(crucible.pots)))) for crucible in initial_solution]
             self.restarts_completed += 1
 
-        if self.stopping_reason == "budget_exhausted":
+        if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
         result = SolverResult(
             initial_solution=_snapshot(initial_solution),

@@ -7,6 +7,7 @@ from smelter_optimisation.solver import (
     NextAscentSolver,
     RandomRestartSolver,
     SteepestAscentSolver,
+    StoppingReason,
     SweepNextAscentSolver,
 )
 from smelter_optimisation.utils import load_initial_solution
@@ -16,5 +17,5 @@ __version__ = version("smelter_optimisation")
 __all__ = [
     "ObjectiveFunction", "AdditiveObjectiveFunction", "QualityObjective",
     "Crucible", "Pot", "Solution", "SwapMove", "SwapTwoPotsRule", "NextAscentSolver",
-    "SteepestAscentSolver", "SweepNextAscentSolver", "RandomRestartSolver", "load_initial_solution",
+    "SteepestAscentSolver", "StoppingReason", "SweepNextAscentSolver", "RandomRestartSolver", "load_initial_solution",
 ]
