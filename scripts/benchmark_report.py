@@ -64,15 +64,15 @@ def main() -> None:
     runner = f"{os.getenv('RUNNER_OS', platform.system())} / {os.getenv('RUNNER_ARCH', platform.machine())}"
     commit = os.getenv("GITHUB_SHA", "not provided")
     lines = [
-        "# Solver benchmark",
+        "# 📊 Solver benchmark",
         "",
-        f"- Report directory (UTC): `{args.output.name}`",
-        f"- Source commit: `{commit}`",
+        f"- 🗓️ Report directory (UTC): `{args.output.name}`",
+        f"- 🔖 Source commit: `{commit}`",
         f"- Runner: {runner}; Python {platform.python_version()}",
         "- Data: bundled `initial_solution.csv` and `quality.csv`",
-        "- Objective: sum of crucible quality-tier values in dollars",
+        "- 🎯 Objective: sum of crucible quality-tier values in dollars",
         f"- Budget: {args.budget} candidate evaluations per solver; random restart seed 0",
-        "- Timing: one run per solver; hosted-runner load can affect elapsed times.",
+        "- ⏱️ Timing: one run per solver; hosted-runner load can affect elapsed times.",
         "",
         "![Best objective value against candidate evaluations](comparison.png)",
         "",
