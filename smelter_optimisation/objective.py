@@ -63,7 +63,7 @@ class QualityObjective(AdditiveObjectiveFunction):
         for tier in self._tiers:
             if len(tier) != 3 or not all(isfinite(value) for value in tier):
                 raise ValueError("Quality tiers must contain finite aluminium, iron and value entries")
-        for previous, current in zip(self._tiers, self._tiers[1:]):
+        for previous, current in zip(self._tiers, self._tiers[1:], strict=False):
             previous_al, previous_fe, previous_value = previous
             min_al, max_fe, value = current
             if min_al < previous_al or max_fe > previous_fe or value < previous_value:

@@ -15,7 +15,18 @@ from smelter_optimisation.utils import load_initial_solution
 __version__ = version("smelter_optimisation")
 
 __all__ = [
-    "ObjectiveFunction", "AdditiveObjectiveFunction", "QualityObjective",
-    "Crucible", "Pot", "Solution", "SwapMove", "SwapTwoPotsRule", "NextAscentSolver",
-    "SteepestAscentSolver", "StoppingReason", "SweepNextAscentSolver", "RandomRestartSolver", "load_initial_solution",
+    "ObjectiveFunction",
+    "AdditiveObjectiveFunction",
+    "QualityObjective",
+    "Crucible",
+    "Pot",
+    "Solution",
+    "SwapMove",
+    "SwapTwoPotsRule",
+    "NextAscentSolver",
+    "SteepestAscentSolver",
+    "StoppingReason",
+    "SweepNextAscentSolver",
+    "RandomRestartSolver",
+    "load_initial_solution",
 ]

@@ -24,8 +24,10 @@ def test_steepest_scans_all_swaps_before_moving_and_keeps_first_tie(tiny_arrange
 
     assert next_ascent.best_so_far_history[2] == pytest.approx(101.88)
     assert next_ascent.evaluation_count == 17
-    assert steepest.optimal_solution == [Crucible([left[0], right[0], left[2]]),
-                                         Crucible([left[1], right[1], right[2]])]
+    assert steepest.optimal_solution == [
+        Crucible([left[0], right[0], left[2]]),
+        Crucible([left[1], right[1], right[2]]),
+    ]
     assert steepest.best_so_far_history[:10] == pytest.approx(
         (101.15, 101.15, 101.88, 101.88, 117.09, 117.09, 117.09, 117.09, 117.09, 117.09)
     )

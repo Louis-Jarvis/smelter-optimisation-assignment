@@ -27,7 +27,8 @@ class AdditiveEvaluator:
         first_pot = move.pot_a
         second_pot = move.pot_b
         first_crucible[first_pot], second_crucible[second_pot] = (
-            second_crucible[second_pot], first_crucible[first_pot]
+            second_crucible[second_pot],
+            first_crucible[first_pot],
         )
         changed = (self.objective.evaluate_crucible(first_crucible), self.objective.evaluate_crucible(second_crucible))
         values = self.values.copy()

@@ -47,8 +47,10 @@ def test_non_finite_scores_are_rejected():
 
 def test_quality_tiers_obey_thresholds_and_order():
     objective = QualityObjective([(95, 5, 10), (99, 1, 20), (99.9, 0.3, 30)])
+
     def value(aluminium, iron):
         return objective.evaluate_crucible(Crucible([Pot(i, aluminium, iron) for i in range(3)]))
+
     assert value(99.9, 0.3) == 30
     assert value(99.9, 0.31) == 20
     assert value(98, 1) == 0

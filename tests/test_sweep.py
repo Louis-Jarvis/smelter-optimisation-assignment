@@ -42,7 +42,10 @@ def test_unlimited_sweep_result_has_no_improving_neighbour():
     solver = SweepNextAscentSolver(SwapTwoPotsRule(), objective=objective)
     result = solver.optimise([Crucible(pots[:3]), Crucible(pots[3:])], max_iter=None)
     assert result.converged
-    assert all(objective.evaluate(n) <= result.final_value for n in SwapTwoPotsRule().generate_neighbours(result.final_solution))
+    assert all(
+        objective.evaluate(n) <= result.final_value
+        for n in SwapTwoPotsRule().generate_neighbours(result.final_solution)
+    )
 
 
 def test_sweep_cached_and_full_scores_match():

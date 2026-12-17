@@ -22,8 +22,9 @@ from smelter_optimisation.objective import QualityObjective
 
 def _get_data_path(filename: str) -> str:
     """Get the path to a data file in the package."""
-    with resources.path('smelter_optimisation.data', filename) as path:
+    with resources.path("smelter_optimisation.data", filename) as path:
         return str(path)
+
 
 def load_quality_tiers():
     """Load the bundled minimum aluminium, maximum iron and value rows."""
@@ -63,6 +64,7 @@ def load_initial_solution() -> Solution:
 
         sol.append(crucible_i)
     return Solution(sol, expected_pot_ids=range(NUM_POTS), pots_per_crucible=POTS_PER_CRUCIBLE)
+
 
 def print_solution(solution: list[Crucible]) -> None:
     """Pretty print the solution to the console.

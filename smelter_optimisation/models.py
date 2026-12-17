@@ -17,7 +17,7 @@ from smelter_optimisation.config import POTS_PER_CRUCIBLE
 @dataclass
 class Pot:
     """Container representing a a mixture of iron and aluminium ore.
-    
+
     Args:
         index (int): Identifier for the pot.
         alumnium_pct (float): Percentage of aluminium in the ore.
@@ -55,6 +55,7 @@ class Crucible:
         >>> crucible.avg_al
         25.0
     """
+
     pots: List[Pot]
 
     @property
@@ -64,16 +65,16 @@ class Crucible:
         Returns:
             float: The average aluminum percentage.
         """
-        return np.mean([pot.alumnium_pct for pot in self.pots])
+        return float(np.mean([pot.alumnium_pct for pot in self.pots]))
 
     @property
     def avg_fe(self) -> float:
         """Average Iron % of the crucible.
-        
+
         Returns:
             float: The average iron percentage.
         """
-        return np.mean([pot.iron_pct for pot in self.pots])
+        return float(np.mean([pot.iron_pct for pot in self.pots]))
 
     def __repr__(self) -> str:
         pot_num = [pot.index for pot in self.pots]
@@ -108,8 +109,7 @@ class Solution:
         expected_pot_ids: Iterable[int] | None = None,
         pots_per_crucible: int | None = POTS_PER_CRUCIBLE,
     ):
-        groups = tuple(tuple((pot.index, pot.alumnium_pct, pot.iron_pct) for pot in group.pots)
-                       for group in crucibles)
+        groups = tuple(tuple((pot.index, pot.alumnium_pct, pot.iron_pct) for pot in group.pots) for group in crucibles)
         if not groups:
             raise ValueError("A solution must contain at least one crucible")
         if any(not group for group in groups):

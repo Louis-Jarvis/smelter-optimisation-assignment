@@ -5,8 +5,8 @@ import pytest
 
 from smelter_optimisation.models import Pot
 from smelter_optimisation.neighbourhood_rule import SwapMove, SwapTwoPotsRule
-from smelter_optimisation.utils import load_initial_solution
 from smelter_optimisation.solver import NextAscentSolver
+from smelter_optimisation.utils import load_initial_solution
 
 
 def test_generate_neighbours_swaps_every_pair_of_pots_between_crucibles():
@@ -69,8 +69,9 @@ def test_object_array_neighbours_do_not_share_mutable_pots():
 def test_all_moves_match_a_simple_reference():
     solution = load_initial_solution()
     groups = [[pot.index for pot in crucible.pots] for crucible in solution]
-    for move, candidate in zip(SwapTwoPotsRule().generate_moves(solution),
-                               SwapTwoPotsRule().generate_neighbours(solution)):
+    for move, candidate in zip(
+        SwapTwoPotsRule().generate_moves(solution), SwapTwoPotsRule().generate_neighbours(solution), strict=False
+    ):
         expected = [row.copy() for row in groups]
         a, i, b, j = move.crucible_a, move.pot_a, move.crucible_b, move.pot_b
         expected[a][i], expected[b][j] = expected[b][j], expected[a][i]
