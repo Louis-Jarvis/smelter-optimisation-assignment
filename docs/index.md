@@ -7,54 +7,36 @@ hide:
 <div class="smelter-hero">
   <div class="smelter-mark" aria-hidden="true"><span></span><span></span><span></span></div>
   <h1>Smelter Optimisation</h1>
-  <p>Compare Python solvers for arranging pots into higher-value crucibles.</p>
+  <p>Explore how local search groups pots into higher-value crucibles.</p>
   <nav class="smelter-hero-links" aria-label="Get started">
-    <a href="#quick-start">Quick start</a>
-    <a href="arena/">Compare solvers</a>
+    <a href="installation/">Install the package</a>
+    <a href="worked-example/">Work through six pots</a>
   </nav>
 </div>
 
-## Overview
+## The problem
 
-The smelter optimisation problem involves arranging pots containing mixtures of aluminium and iron into crucibles to maximise their value. Each crucible contains three pots, and the value of a crucible depends on the average composition of aluminium and iron across its pots.
+The bundled assignment has 51 pots and 17 crucibles, with three pots per
+crucible. Each pot has aluminium and iron percentages. Mixing pots changes the
+average composition of a crucible and therefore its price. A swap can improve
+the total price without changing the inventory of pots.
 
-## Quick Start
+## Choose a starting point
 
-```bash
-git clone https://github.com/Louis-Jarvis/smelter-optimisation-assignment.git
-cd smelter-optimisation-assignment
-poetry install
-poetry run python main.py
-```
+- [Install from PyPI](installation.md) and run the library on the bundled data.
+- [Set up local development](development.md) to run the scripts, tests, and docs.
+- [Follow the six-pot example](worked-example.md) to check a small problem by hand
+  and enumerate its exact optimum.
+- [Read the mathematical model](mathematics.md) for the pricing and constraints.
+- [Compare the solvers](solvers.md) and [run the Solver Arena](arena.md).
 
-The demo uses the bundled dataset and prints the starting value, best value found,
-candidate evaluations, stopping reason, and pot arrangement. Add `--plot` to show
-a chart. The default run works without a graphical session.
+## What a result means
 
-## Compare solvers in the Solver Arena
+A run reports its best score and why it stopped. A local optimum means no single
+allowed swap improves the current arrangement beyond the numerical tolerance.
+The full assignment's global optimum is not established by these searches.
+The six-pot example is small enough to verify exhaustively.
 
-Open [Solver Arena](arena.md) to compare next ascent, steepest ascent, and random
-restarts under the same evaluation budget.
-
-## Development
-
-```bash
-# Install development dependencies
-poetry install --with dev
-
-# Run tests
-poetry run pytest
-
-# Run type checking
-poetry run mypy smelter_optimisation
-```
-
-## Requirements
-- Python 3.10+
-- Poetry
-- pandas
-- matplotlib
-- numpy
-
-## Contributing
-Contributions are welcome! Please feel free to submit a Pull Request.
+The CSV files are bundled assignment inputs. Their original source and the
+intended treatment of the lowest price row still need confirmation. The
+mathematical model states the pricing rule used by this implementation.

@@ -39,17 +39,26 @@ theme:
 
 nav:
   - Home: index.md
-  - Solver Arena: arena.md
-  - Architecture: architecture.md
-  - Swap architecture: swap-architecture.md
-  - Objective architecture: objective-architecture.md
-  - CI/CD and releases: cicd.md
+  - Get started:
+    - Install from PyPI: installation.md
+    - Local development: development.md
+  - Learn:
+    - Worked example: worked-example.md
+    - Mathematical model: mathematics.md
+    - Search strategies: solvers.md
+    - Solver Arena: arena.md
+  - Architecture:
+    - Overview: architecture.md
+    - Swap neighbourhood: swap-architecture.md
+    - Objective functions: objective-architecture.md
   - API Reference:
-    - Solver: api_reference/solver.md
+    - Solvers and results: api_reference/solver.md
     - Scoring rules: api_reference/objective.md
     - Models: api_reference/models.md
     - Neighbourhood Rule: api_reference/neighbourhood.md
-    - Utils: api_reference/utils.md
+    - Data helpers: api_reference/utils.md
+    - Plotting: api_reference/plotting.md
+  - CI/CD and releases: cicd.md
 
 hooks:
   - docs_hooks/build_metadata.py
