@@ -41,6 +41,7 @@ nav:
   - Home: index.md
   - Solver Arena: arena.md
   - Architecture: architecture.md
+  - Swap architecture: swap-architecture.md
   - API Reference:
     - Solver: api_reference/solver.md
     - Scoring rules: api_reference/objective.md

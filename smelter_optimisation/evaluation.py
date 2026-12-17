@@ -22,12 +22,16 @@ class AdditiveEvaluator:
 
     def score(self, move: SwapMove):
         """Score the two changed crucibles without changing the current state."""
-        a, i, b, j = move.crucible_a, move.pot_a, move.crucible_b, move.pot_b
-        left, right = self.solution[a], self.solution[b]
-        left[i], right[j] = right[j], left[i]
-        changed = (self.objective.evaluate_crucible(left), self.objective.evaluate_crucible(right))
+        first_crucible = self.solution[move.crucible_a]
+        second_crucible = self.solution[move.crucible_b]
+        first_pot = move.pot_a
+        second_pot = move.pot_b
+        first_crucible[first_pot], second_crucible[second_pot] = (
+            second_crucible[second_pot], first_crucible[first_pot]
+        )
+        changed = (self.objective.evaluate_crucible(first_crucible), self.objective.evaluate_crucible(second_crucible))
         values = self.values.copy()
-        values[a], values[b] = changed
+        values[move.crucible_a], values[move.crucible_b] = changed
         return float(np.sum(values)), changed
 
     def accept(self, move: SwapMove, changed) -> None:
