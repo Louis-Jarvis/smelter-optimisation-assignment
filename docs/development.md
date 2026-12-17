@@ -49,8 +49,8 @@ poetry run mypy smelter_optimisation
 poetry run mkdocs build --strict
 ```
 
-CI runs tests, the headless demo, a strict docs build, and Ruff lint and
-format checks. Mypy is an additional local check. Ruff uses the version in
+CI runs tests, the headless demo, a strict docs build, mypy, and Ruff lint and
+format checks. Ruff uses the version in
 `poetry.lock` and the Python target in `pyproject.toml` in CI and pre-commit.
 The separate security workflow scans code, secrets, and locked dependencies.
 

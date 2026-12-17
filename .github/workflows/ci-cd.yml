@@ -42,6 +42,9 @@ jobs:
     - name: Run the documented headless example
       run: poetry run python main.py
 
+    - name: Type check with mypy
+      run: poetry run mypy smelter_optimisation
+
     - name: Build documentation
       run: poetry run mkdocs build --strict
 

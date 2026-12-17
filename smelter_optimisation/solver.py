@@ -10,7 +10,7 @@ from itertools import islice
 from math import isfinite
 from random import Random
 from time import perf_counter
-from typing import Callable
+from typing import Callable, cast
 
 import numpy as np
 from matplotlib import pyplot as plt
@@ -108,12 +108,16 @@ class SmeltingOptimisationSolver(ABC):
     """Smelter optimisation problem solver heuristic."""
 
     @abstractmethod
-    def optimise(self, initial_solution: list[Crucible]):
+    def optimise(
+        self, initial_solution: list[Crucible], max_iter: int | None = 5000, *, record_history: bool = True
+    ) -> SolverResult:
         pass
 
 
 class _SolverWithResults(SmeltingOptimisationSolver):
     """Store and expose search results for the current run."""
+
+    result: SolverResult
 
     def __init__(self) -> None:
         self._reset_results()
@@ -208,7 +212,7 @@ class _AscentSolver(_SolverWithResults):
         super().__init__()
 
     def optimise(
-        self, initial_solution: list[Crucible], max_iter: int = 5000, *, record_history: bool = True
+        self, initial_solution: list[Crucible], max_iter: int | None = 5000, *, record_history: bool = True
     ) -> SolverResult:
         """Find an improved arrangement within the candidate evaluation budget.
 
@@ -270,7 +274,7 @@ class _AscentSolver(_SolverWithResults):
             raise ValueError("Objective scores must be finite")
         return value
 
-    def _climb(self, initial_solution: list[Crucible], max_iter: int, *, record_history: bool = True) -> None:
+    def _climb(self, initial_solution: list[Crucible], max_iter: int | None, *, record_history: bool = True) -> None:
         self._reset_results()
         active_solution = (
             list(initial_solution) if isinstance(initial_solution, Solution) else deepcopy(initial_solution)
@@ -299,7 +303,7 @@ class _AscentSolver(_SolverWithResults):
             move_index = None
             move_changes = None
             candidates = (
-                self.neighbourhood_rule.generate_moves(evaluator.solution)
+                cast(SwapTwoPotsRule, self.neighbourhood_rule).generate_moves(evaluator.solution)
                 if evaluator is not None
                 else self.neighbourhood_rule.generate_neighbours(active_solution)
             )
@@ -357,6 +361,7 @@ class _AscentSolver(_SolverWithResults):
                 active_solution = move
             active_value = move_value
             self._final_solution, self._final_value = active_solution, active_value
+            assert move_index is not None
             self._acceptances.append(AcceptanceEvent(move_index, move_value))
 
         self.stopping_reason = StoppingReason.BUDGET_EXHAUSTED
@@ -573,7 +578,7 @@ class RandomRestartSolver(_SolverWithResults):
         summaries, records, events = [], [], []
         first_result = None
         last_result = None
-        global_best = None
+        global_best: float | None = None
 
         while True:
             random_start = self.start_policy == "random" or self.starts_attempted > 0
@@ -665,6 +670,7 @@ class RandomRestartSolver(_SolverWithResults):
 
         if self.stopping_reason == StoppingReason.BUDGET_EXHAUSTED:
             warnings.warn(f"Max iterations ({max_iter}) reached.", stacklevel=1)
+        assert self.stopping_reason is not None
         result = SolverResult(
             initial_solution=first_result.initial_solution,
             initial_value=first_result.initial_value,

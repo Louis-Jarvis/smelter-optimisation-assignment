@@ -21,8 +21,8 @@ flowchart LR
 
 The `ci-cd.yml` workflow runs for pull requests, pushes to `main`, and when
 called by another workflow. It installs the project with Poetry, runs pytest and
-the headless example, builds the documentation in strict mode, and runs Ruff
-linting. Ruff lint and formatting checks both fail the workflow when they find issues. A successful **push to `main`** also deploys the MkDocs site to the
+the headless example, builds the documentation in strict mode, and runs mypy
+and Ruff linting. Ruff lint and formatting checks both fail the workflow when they find issues. A successful **push to `main`** also deploys the MkDocs site to the
 `gh-pages` branch; a pull request or manually called workflow does not deploy it.
 
 To reproduce the core checks locally, install the project with `poetry install`,
@@ -32,6 +32,7 @@ then run:
 poetry run pytest -v
 poetry run python main.py
 poetry run mkdocs build --strict
+poetry run mypy smelter_optimisation
 poetry run ruff check
 poetry run ruff format --check
 ```
