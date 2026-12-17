@@ -6,7 +6,6 @@ Most importantly composition of each crucible determines the price that it will 
 """
 
 from collections.abc import Iterable
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import List
 
@@ -109,24 +108,37 @@ class Solution:
         expected_pot_ids: Iterable[int] | None = None,
         pots_per_crucible: int | None = POTS_PER_CRUCIBLE,
     ):
-        groups = tuple(deepcopy(list(crucibles)))
+        groups = tuple(tuple((pot.index, pot.alumnium_pct, pot.iron_pct) for pot in group.pots)
+                       for group in crucibles)
         if not groups:
             raise ValueError("A solution must contain at least one crucible")
-        if any(not group.pots for group in groups):
+        if any(not group for group in groups):
             raise ValueError("Crucibles must contain pots")
-        if pots_per_crucible is not None and any(len(group.pots) != pots_per_crucible for group in groups):
+        if pots_per_crucible is not None and any(len(group) != pots_per_crucible for group in groups):
             raise ValueError("All crucibles must have the required number of pots")
-        ids = [pot.index for group in groups for pot in group.pots]
+        ids = [pot[0] for group in groups for pot in group]
         if len(ids) != len(set(ids)):
             raise ValueError("Pot identifiers must be unique")
         if expected_pot_ids is not None and set(ids) != set(expected_pot_ids):
             raise ValueError("Arrangement does not match the expected pot identifiers")
         self._crucibles = groups
 
+    def _swapped(self, a: int, i: int, b: int, j: int) -> "Solution":
+        """Share unchanged contents after a validated cross-crucible swap."""
+        groups = list(self._crucibles)
+        left, right = list(groups[a]), list(groups[b])
+        left[i], right[j] = right[j], left[i]
+        groups[a], groups[b] = tuple(left), tuple(right)
+        # The swap preserves the validated pot IDs and group sizes, so reuse the
+        # unchanged immutable groups without rebuilding and validating them.
+        result = object.__new__(Solution)
+        result._crucibles = tuple(groups)
+        return result
+
     @property
     def crucibles(self):
         """Return a copy so callers cannot mutate the stored snapshot."""
-        return deepcopy(self._crucibles)
+        return tuple(Crucible([Pot(*pot) for pot in group]) for group in self._crucibles)
 
     def __iter__(self):
         return iter(self.crucibles)
@@ -135,11 +147,13 @@ class Solution:
         return len(self._crucibles)
 
     def __getitem__(self, index):
-        return self.crucibles[index]
+        if isinstance(index, slice):
+            return self.crucibles[index]
+        return Crucible([Pot(*pot) for pot in self._crucibles[index]])
 
     def __eq__(self, other):
         if isinstance(other, Solution):
             return self._crucibles == other._crucibles
         if isinstance(other, (list, tuple)):
-            return list(self._crucibles) == list(other)
+            return list(self.crucibles) == list(other)
         return NotImplemented

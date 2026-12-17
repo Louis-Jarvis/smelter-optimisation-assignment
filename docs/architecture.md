@@ -44,10 +44,14 @@ Iron makes up the remainder of each pot. The starting value is
 To check the optimum, pair pot 0 with each of the ten possible pairs from
 pots 1–5 and put the three remaining pots in the second crucible. This covers
 every arrangement up to exchanging the two crucibles. The highest total is
-\$44.53 + \$72.56 = **\$117.09**, reached by both `{0, 1, 3} | {2, 4, 5}` and
-`{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
-arrangement in 17 candidate evaluations and steepest ascent reaches the
-second in 18. Each count includes the final scan for further improvements.
+\$44.53 + \$72.56 = **\$117.09**. Two arrangements reach it:
+
+- `{0, 1, 3} | {2, 4, 5}`
+- `{0, 2, 3} | {1, 4, 5}`
+
+With enough budget, next ascent reaches the first arrangement in 17 candidate
+evaluations and steepest ascent reaches the second in 18. Each count includes
+the final scan for further improvements.
 
 ## How the solver scores an arrangement
 
@@ -73,6 +77,8 @@ that are not finite numbers.
 Pass a custom scoring rule to any solver using its `objective` argument. A rule
 that can score each crucible separately can use `AdditiveObjectiveFunction`;
 a rule that needs the whole arrangement can use `ObjectiveFunction` directly.
+See the [objective architecture](objective-architecture.md) for the interfaces,
+default pricing, and incremental scoring.
 
 
 For example, a rule that rewards the first pot's index can inspect the whole
@@ -94,3 +100,18 @@ solver = NextAscentSolver(SwapTwoPotsRule(), objective=FirstPotObjective())
 To use different quality tiers, construct `QualityObjective` with rows of
 `(minimum aluminium, maximum iron, value)` in increasing quality order. The
 first row is a sentinel and does not pay a value.
+
+## How a swap is made
+
+The swap rule checks each pair of different crucibles once. For the bundled
+arrangement, 17 crucibles with three pots each give 1,224 possible swaps. See
+the [swap architecture](swap-architecture.md) for an example, the class
+responsibilities, and how the implementation uses memory.
+
+## How the solver avoids rescoring every crucible
+
+For additive scoring rules, the solver remembers the current value of each
+crucible. It scores only the two changed crucibles for a candidate swap, and
+updates the saved values if the move is accepted. The total is summed in the
+same order as full scoring. Whole-arrangement rules and custom neighbourhoods
+use full scoring; pass `incremental=False` to do so explicitly.
