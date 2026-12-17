@@ -51,10 +51,14 @@ Iron makes up the remainder of each pot. The starting value is
 To check the optimum, pair pot 0 with each of the ten possible pairs from
 pots 1–5 and put the three remaining pots in the second crucible. This covers
 every arrangement up to exchanging the two crucibles. The highest total is
-\$44.53 + \$72.56 = **\$117.09**, reached by both `{0, 1, 3} | {2, 4, 5}` and
-`{0, 2, 3} | {1, 4, 5}`. With enough budget, next ascent reaches the first
-arrangement in 17 candidate evaluations and steepest ascent reaches the
-second in 18. Each count includes the final scan for further improvements.
+\$44.53 + \$72.56 = **\$117.09**. Two arrangements reach it:
+
+- `{0, 1, 3} | {2, 4, 5}`
+- `{0, 2, 3} | {1, 4, 5}`
+
+With enough budget, next ascent reaches the first arrangement in 17 candidate
+evaluations and steepest ascent reaches the second in 18. Each count includes
+the final scan for further improvements.
 
 ## How a swap is made
 
@@ -73,4 +77,6 @@ flowchart LR
 ```
 
 The swap rule checks each pair of different crucibles once. For the bundled
-arrangement, 17 crucibles with three pots each give 1,224 possible swaps.
+arrangement, 17 crucibles with three pots each give 1,224 possible swaps. See
+the [swap architecture](swap-architecture.md) for an example, the class
+responsibilities, and how the implementation uses memory.
