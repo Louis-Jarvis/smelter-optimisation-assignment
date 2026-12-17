@@ -62,9 +62,11 @@ Documentation is built using [mkdocs](https://www.mkdocs.org/) and is hosted on 
 make docs 
 ```
 
+For the workflow, publishing setup and versioning, see the [CI/CD and release guide](docs/cicd.md).
+
 ## Releasing
-Open **Actions → Release → Run workflow** on GitHub and select `main` when
-you're ready to publish. Pull requests and pushes to `main` still run CI
+Open **Actions → Release → Run workflow** on GitHub and select
+`main` when you're ready to publish. Pull requests and pushes to `main` still run CI
 automatically, and pushes to `main` deploy the documentation.
 
 The manual workflow runs CI first. Python Semantic Release uses the Conventional
