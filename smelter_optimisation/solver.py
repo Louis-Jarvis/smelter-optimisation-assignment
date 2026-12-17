@@ -82,6 +82,7 @@ class SolverResult:
     elapsed_seconds: float
     restart_history: tuple[RestartSummary, ...] = ()
     metadata: tuple[tuple[str, object], ...] = ()
+    skipped_move_count: int = 0
 
 
 
@@ -104,6 +105,7 @@ class _SolverWithResults(SmeltingOptimisationSolver):
         self.stopping_reason: str | None = None
         self.objective_value_history: list[float] = []
         self._num_iter = 0
+        self._skipped_moves = 0
         self._best_solution: list[Crucible] | None = None
         self._best_value: float | None = None
         self._records = []
@@ -234,6 +236,7 @@ class _AscentSolver(_SolverWithResults):
             stopping_reason=self.stopping_reason,
             converged=self.converged,
             elapsed_seconds=elapsed,
+            skipped_move_count=self._skipped_moves,
         )
 
     @staticmethod
@@ -350,9 +353,40 @@ class SteepestAscentSolver(_AscentSolver):
 
 
 class SweepNextAscentSolver(_AscentSolver):
-    """Accept improvements immediately and continue with the next swap."""
+    """Accept improvements immediately and continue with the next swap.
+
+    Args:
+        neighbourhood: Rule that supplies swap moves.
+        verbose: Log accepted swaps.
+        objective: Scoring rule; defaults to the quality rule.
+        incremental: Use cached scores when possible.
+        prune_rejections: Skip previously rejected swaps when their inputs are unchanged.
+    """
+
+    def __init__(
+        self,
+        neighbourhood: NeighbourhoodRule,
+        verbose: bool = False,
+        *,
+        objective: ObjectiveFunction | None = None,
+        incremental: bool = True,
+        prune_rejections: bool = False,
+    ) -> None:
+        super().__init__(neighbourhood, verbose, objective=objective, incremental=incremental)
+        self.prune_rejections = prune_rejections
+        self._validate_pruning()
+
+    def _validate_pruning(self):
+        if self.prune_rejections and not (
+            self.incremental and type(self.neighbourhood_rule) is SwapTwoPotsRule
+            and isinstance(self.objective, AdditiveObjectiveFunction)
+            and type(self.objective).evaluate is AdditiveObjectiveFunction.evaluate
+            and type(self.objective).__dict__.get("deterministic") is True
+        ):
+            raise ValueError("Rejection pruning requires deterministic additive scoring and the swap rule")
 
     def _climb(self, initial_solution, max_iter, *, record_history=True):
+        self._validate_pruning()
         self._reset_results()
         active = _snapshot(initial_solution)
         score = self.objective.evaluate
@@ -366,10 +400,16 @@ class SweepNextAscentSolver(_AscentSolver):
         self._best_value = active_value
         self._final_solution, self._final_value = list(active), active_value
         self.objective_value_history = [active_value]
+        revisions = [0] * len(active)
+        rejected = {}
 
         while max_iter is None or self._num_iter < max_iter:
             improved = False
             for move in self.neighbourhood_rule.generate_moves(active):
+                versions = (revisions[move.crucible_a], revisions[move.crucible_b])
+                if self.prune_rejections and rejected.get(move) == versions:
+                    self._skipped_moves += 1
+                    continue
                 if max_iter is not None and self._num_iter >= max_iter:
                     self.stopping_reason = "budget_exhausted"
                     return
@@ -394,9 +434,13 @@ class SweepNextAscentSolver(_AscentSolver):
                     active_value = value
                     self._final_solution, self._final_value = list(active), value
                     self._acceptances.append(AcceptanceEvent(self._num_iter, value))
+                    revisions[move.crucible_a] += 1
+                    revisions[move.crucible_b] += 1
                     if self.verbose:
                         logger.info("Accept Swap: current best fx: %.4f", value)
                     improved = True
+                elif self.prune_rejections:
+                    rejected[move] = versions
                 if value > self._best_value:
                     self._best_value = value
                     best = active if accepted else (candidate if candidate is not None else move.apply(active))
