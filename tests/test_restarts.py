@@ -1,10 +1,14 @@
 from copy import deepcopy
+from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import NeighbourhoodRule, SwapTwoPotsRule
-from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver
+from smelter_optimisation.objective import QualityObjective
+from smelter_optimisation.utils import load_quality_tiers
+from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SweepNextAscentSolver
 
 
 @pytest.fixture
@@ -102,3 +106,66 @@ def test_seeded_restarts_reset_and_preserve_pots_and_crucible_sizes(two_crucible
     assert solver.evaluation_count == 0
     assert solver.optimal_solution == previous_best
     assert solver.best_so_far_history == previous_history
+
+
+def test_all_random_starts_complete_target_and_are_reproducible(two_crucibles):
+    class NoMoves(SwapTwoPotsRule):
+        def generate_moves(self, current_solution):
+            return iter(())
+
+    rule = NoMoves()
+    solver = RandomRestartSolver(
+        rule, seed=4, ascent_factory=lambda: SweepNextAscentSolver(rule),
+        start_policy="random", target_completed=200,
+    )
+    first = solver.optimise(two_crucibles, max_iter=None)
+    assert solver.starts_attempted == solver.completed_ascents == 200
+    assert len(first.restart_history) == 200
+    assert all(run.converged for run in first.restart_history)
+    assert all(sorted(p.index for c in run.initial_solution for p in c.pots) == list(range(6))
+               for run in first.restart_history)
+    starts = [run.initial_solution for run in first.restart_history]
+    assert starts[0] != two_crucibles
+    second = solver.optimise(two_crucibles, max_iter=None)
+    assert [run.initial_solution for run in second.restart_history] == starts
+    assert [run.cumulative_best_value for run in first.restart_history] == sorted(
+        run.cumulative_best_value for run in first.restart_history
+    )
+
+
+def test_per_ascent_limit_does_not_count_as_completed(two_crucibles):
+    rule = SwapTwoPotsRule(num_crucibles=2)
+    solver = RandomRestartSolver(rule, ascent_factory=lambda: SweepNextAscentSolver(rule),
+                                 target_completed=2, max_iter_per_ascent=0)
+    result = solver.optimise(two_crucibles, max_iter=None)
+    assert solver.starts_attempted == 1
+    assert solver.completed_ascents == 0
+    assert not result.restart_history[0].converged
+    assert result.stopping_reason == "per_ascent_limit"
+
+
+def test_factory_does_not_silently_ignore_an_objective():
+    rule = SwapTwoPotsRule()
+    with pytest.raises(ValueError, match="factory"):
+        RandomRestartSolver(rule, objective=QualityObjective(load_quality_tiers()), ascent_factory=lambda: NextAscentSolver(rule))
+
+
+def test_restart_timing_keeps_child_and_wrapper_durations_separate(two_crucibles):
+    class NoSwaps(NeighbourhoodRule):
+        def generate_neighbours(self, current_solution):
+            return iter(())
+
+    rule = NoSwaps()
+    child = NextAscentSolver(rule).optimise(two_crucibles, max_iter=1)
+    child = replace(child, elapsed_seconds=0.5)
+
+    class FixedAscent:
+        def optimise(self, initial_solution, max_iter, *, record_history):
+            return child
+
+    solver = RandomRestartSolver(rule, max_restarts=1, ascent_factory=FixedAscent)
+    with patch("smelter_optimisation.solver.perf_counter", side_effect=[10, 11, 12, 13]):
+        result = solver.optimise(two_crucibles, max_iter=1)
+    assert result.elapsed_seconds == 3
+    assert [run.elapsed_seconds for run in result.restart_history] == [0.5, 0.5]
+    assert [run.cumulative_elapsed_seconds for run in result.restart_history] == [1, 2]

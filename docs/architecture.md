@@ -141,6 +141,35 @@ that the limit was reached rather than claiming a local optimum. Set
 `max_iter=None` to let this solver continue until it completes a sweep with no
 improvement.
 
+## How random restarts use a chosen solver
+
+A random restart runs an ascent solver from several arrangements and keeps the
+best value found. By default the first run uses the supplied arrangement and
+later runs shuffle its pots. Set `start_policy="random"` to shuffle every start;
+a seed makes those starts repeatable.
+
+```mermaid
+flowchart TD
+    A["Choose a starting arrangement"] --> B["Run the chosen ascent solver"]
+    B --> C["Record the result and elapsed time"]
+    C --> D{"More completed searches needed?"}
+    D -->|Yes| A
+    D -->|No| E["Return the best value found"]
+```
+
+Pass a zero-argument `ascent_factory` to choose a compatible solver and its
+settings. The factory is responsible for its own scoring rule and neighbourhood.
+For example, a factory can create a `SweepNextAscentSolver` for each start.
+`target_completed=200` requests 200 searches that reach a local optimum;
+`max_iter=None` removes the overall candidate limit. A truncated search is
+reported but is not counted as a completed local optimum. An optional
+`max_iter_per_ascent` limits each search separately.
+
+Each run reports its start and final arrangement, scores, counts, convergence
+and elapsed time. The wrapper also reports its overall elapsed time, which
+includes orchestration; do not add the per-run durations to it. A restart start
+is scored separately and does not consume a candidate evaluation.
+
 ## When the solver can skip a rejected swap
 
 A rejected swap affects only two crucibles. If neither crucible has changed and
