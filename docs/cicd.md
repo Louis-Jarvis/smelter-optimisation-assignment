@@ -101,31 +101,6 @@ release, or TestPyPI upload may already exist. A rerun may decide there is no ne
 release and skip publishing. Inspect the run, repository history and both
 registries before retrying.
 
-In the failed `1.2.0` release run, the GitHub release and TestPyPI files were
-created, but the PyPI upload did not run. A maintainer can recover that version
-without creating another tag:
-
-1. Check [PyPI](https://pypi.org/project/smelter-optimisation/) and the failed
-   run to confirm whether version `1.2.0` still needs publishing. If it is
-   already published, do not upload it again.
-2. Download the wheel and source archive for `1.2.0` from [TestPyPI](https://test.pypi.org/project/smelter-optimisation/1.2.0/#files)
-   into an otherwise empty `dist/` directory. Compare each file's SHA-256 hash
-   with the hash shown on TestPyPI; for example, run `shasum -a 256 dist/*`.
-3. With Twine installed and authorized PyPI credentials available, check and
-   upload the files:
-
-   ```bash
-   python -m twine check dist/*
-   python -m twine upload dist/*
-   ```
-
-4. After confirming the upload succeeded, attach the same files to the existing
-   GitHub release using `gh release upload v1.2.0 dist/*`, with the GitHub CLI
-   authenticated as a user allowed to update releases.
-
-These are manual recovery steps; merging a pull request does not publish the
-package. If a step fails, inspect the registry and release state before retrying.
-
 ## Set up publishing for a repository
 
 A repository administrator and package owners need to complete these steps.
