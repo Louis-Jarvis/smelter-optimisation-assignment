@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from smelter_optimisation import ObjectiveFunction, QualityObjective
+from smelter_optimisation import ObjectiveFunction, QualityObjective, SquaredProgressObjective
 from smelter_optimisation.models import Crucible, Pot
 from smelter_optimisation.neighbourhood_rule import SwapTwoPotsRule
 from smelter_optimisation.solver import NextAscentSolver, RandomRestartSolver, SteepestAscentSolver
@@ -74,3 +74,34 @@ def test_default_trace_matches_original_full_scoring():
         second = reference.optimise(initial, max_iter=50)
     assert first.history == second.history
     assert first.best_solution == second.best_solution
+
+
+def test_squared_progress_quality_tiers():
+    objective = SquaredProgressObjective(load_quality_tiers())
+
+    def crucible(aluminium, iron):
+        return Crucible([Pot(i, aluminium, iron) for i in range(3)])
+
+    assert objective.evaluate_crucible(crucible(99.10, 0.80)) == pytest.approx(21.25 + 0.0001 * 0.25)
+    assert objective.evaluate_crucible(crucible(99.90, 0.30)) == pytest.approx(72.56 + 0.0001)
+    assert objective.evaluate_crucible(crucible(95, 5)) == 0
+    assert objective.evaluate_crucible(crucible(99.55, 0.515)) == pytest.approx(48.71 + 0.0001 / 9)
+
+
+def test_squared_progress_preserves_monetary_priority_and_rewards_concentration():
+    tiers = load_quality_tiers()
+    objective = SquaredProgressObjective(tiers)
+
+    def group(start, aluminium, iron):
+        return Crucible([Pot(i, aluminium, iron) for i in range(start, start + 3)])
+
+    balanced = [group(0, 99.55, 0.515), group(3, 99.55, 0.515)]
+    concentrated = [group(0, 99.60, 0.505), group(3, 99.50, 0.525)]
+    higher_value = [group(0, 99.65, 0.50), group(3, 99.50, 0.53)]
+    monetary = QualityObjective(tiers)
+    assert monetary.evaluate(balanced) == monetary.evaluate(concentrated)
+    assert objective.evaluate(concentrated) > objective.evaluate(balanced)
+    assert monetary.evaluate(higher_value) > monetary.evaluate(concentrated)
+    assert objective.evaluate(higher_value) > objective.evaluate(concentrated)
+    with pytest.raises(ValueError, match="17"):
+        objective.evaluate(balanced * 9)

@@ -76,3 +76,40 @@ class QualityObjective(AdditiveObjectiveFunction):
             if crucible.avg_al >= min_al - TOL and crucible.avg_fe <= max_fe + TOL:
                 return float(value)
         return 0.0
+
+
+class SquaredProgressObjective(QualityObjective):
+    """Add a bounded squared-progress bonus to the bundled monetary score.
+
+    The bonus is at most 0.0001 per crucible. Monetary priority is guaranteed
+    for up to 17 crucibles when paid values are whole cents.
+    """
+
+    def __init__(self, tiers) -> None:
+        super().__init__(tiers)
+        if len(self._tiers) < 2:
+            raise ValueError("At least one paid tier and a starting row are required")
+        if any(abs(value * 100 - round(value * 100)) > 1e-7 for _, _, value in self._tiers):
+            raise ValueError("Tier values must be whole cents")
+
+    def evaluate(self, crucibles: list[Crucible]) -> float:
+        """Score an arrangement containing at most 17 crucibles."""
+        if len(crucibles) > 17:
+            raise ValueError("Squared progress supports at most 17 crucibles")
+        return super().evaluate(crucibles)
+
+    def evaluate_crucible(self, crucible: Crucible) -> float:
+        """Add squared progress towards the next quality tier to its price."""
+        price = super().evaluate_crucible(crucible)
+        current = 0
+        for index, (min_al, max_fe, _) in enumerate(self._tiers[1:], start=1):
+            if crucible.avg_al >= min_al - TOL and crucible.avg_fe <= max_fe + TOL:
+                current = index
+        if current == len(self._tiers) - 1:
+            return price + 0.0001
+        current_al, current_fe, _ = self._tiers[current]
+        next_al, next_fe, _ = self._tiers[current + 1]
+        al_progress = 1.0 if next_al == current_al else (crucible.avg_al - current_al) / (next_al - current_al)
+        fe_progress = 1.0 if next_fe == current_fe else (current_fe - crucible.avg_fe) / (current_fe - next_fe)
+        progress = min(max(al_progress, 0.0), max(fe_progress, 0.0), 1.0)
+        return price + 0.0001 * progress**2

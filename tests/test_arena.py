@@ -71,3 +71,18 @@ def test_arena_log_level_suppresses_info():
     )
     assert result.returncode == 0
     assert result.stdout == ""
+
+
+def test_arena_compares_objectives():
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.arena", "--budget", "4", "--compare-objectives"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=60,
+    )
+    assert "Original objective" in result.stdout
+    assert "Squared-progress objective" in result.stdout
+    assert result.stdout.count("Monetary value: $") == 2
+    assert result.stdout.count("Candidate evaluations: 4") == 2

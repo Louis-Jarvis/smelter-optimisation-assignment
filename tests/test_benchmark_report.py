@@ -33,7 +33,9 @@ def test_benchmark_creates_report_and_plot(tmp_path):
     assert "QualityObjective" in report
     for name in ("Next ascent", "Steepest ascent", "Sweep next ascent", "Next ascent with random restarts"):
         assert name in report
-    assert report.count("budget_exhausted") == 4
+    assert report.count("budget_exhausted") == 5
+    assert "Next ascent with squared progress" in report
+    assert "Monetary value ($)" in report
     assert "736.25" in report
 
 

@@ -2,7 +2,12 @@ from importlib.metadata import version
 
 from smelter_optimisation.models import Crucible, Pot, Solution
 from smelter_optimisation.neighbourhood_rule import SwapMove, SwapTwoPotsRule
-from smelter_optimisation.objective import AdditiveObjectiveFunction, ObjectiveFunction, QualityObjective
+from smelter_optimisation.objective import (
+    AdditiveObjectiveFunction,
+    ObjectiveFunction,
+    QualityObjective,
+    SquaredProgressObjective,
+)
 from smelter_optimisation.solver import (
     NextAscentSolver,
     RandomRestartSolver,
@@ -18,6 +23,7 @@ __all__ = [
     "ObjectiveFunction",
     "AdditiveObjectiveFunction",
     "QualityObjective",
+    "SquaredProgressObjective",
     "Crucible",
     "Pot",
     "Solution",
