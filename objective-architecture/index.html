@@ -1,0 +1,1761 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../swap-architecture/">
+      
+      
+        <link rel="next" href="../api_reference/solver/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Objective functions - Smelter Optimisation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/site.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#objective-function-architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  Package version: 1.4.0
+  &middot; Source revision: main
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Smelter Optimisation" class="md-header__button md-logo" aria-label="Smelter Optimisation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 0 3 7l1.63 1.27L12 14l7.36-5.73L21 7zm7.37 10.73L12 16.47l-7.38-5.73L3 12l9 7 9-7zm0 5L12 21.47l-7.38-5.73L3 17l9 7 9-7z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Smelter Optimisation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Objective functions
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 2C5.13 2 2 5.13 2 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7M6 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H6zm13-8h-2l-3.2 9h1.9l.7-2h3.2l.7 2h1.9zm-2.15 5.65L18 15l1.15 3.65z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="teal"  aria-label="Use system colour preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Use system colour preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Louis-Jarvis/smelter-optimisation-assignment" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Source on GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../installation/" class="md-tabs__link">
+          
+  
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../worked-example/" class="md-tabs__link">
+          
+  
+  
+  Learn
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../architecture/" class="md-tabs__link">
+          
+  
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api_reference/solver/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../cicd/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  CI/CD and releases
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Smelter Optimisation" class="md-nav__button md-logo" aria-label="Smelter Optimisation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 0 3 7l1.63 1.27L12 14l7.36-5.73L21 7zm7.37 10.73L12 16.47l-7.38-5.73L3 12l9 7 9-7zm0 5L12 21.47l-7.38-5.73L3 17l9 7 9-7z"/></svg>
+
+    </a>
+    Smelter Optimisation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Louis-Jarvis/smelter-optimisation-assignment" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Source on GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install from PyPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learn
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learn
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../worked-example/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mathematics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mathematical model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solver Arena
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../swap-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Swap neighbourhood
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Objective functions
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Objective functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-an-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing an interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-quality-scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default quality scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#incremental-scoring-of-swaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incremental scoring of swaps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#squared-progress-towards-the-next-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Squared progress towards the next tier
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Squared progress towards the next tier">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#monetary-value-and-tier-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monetary value and tier selection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#normalised-progress-and-equal-thresholds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Normalised progress and equal thresholds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bounded-weighted-objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bounded weighted objective
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-example-why-square-the-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example: why square the progress?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boundary-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boundary examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compare-the-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compare the objectives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/solver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solvers and results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/objective/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scoring rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/neighbourhood/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neighbourhood Rule
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data helpers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cicd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD and releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-an-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing an interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-quality-scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default quality scoring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#incremental-scoring-of-swaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incremental scoring of swaps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#squared-progress-towards-the-next-tier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Squared progress towards the next tier
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Squared progress towards the next tier">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#monetary-value-and-tier-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monetary value and tier selection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#normalised-progress-and-equal-thresholds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Normalised progress and equal thresholds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bounded-weighted-objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bounded weighted objective
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worked-example-why-square-the-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worked example: why square the progress?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boundary-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boundary examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#compare-the-objectives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compare the objectives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="objective-function-architecture">Objective function architecture<a class="headerlink" href="#objective-function-architecture" title="Permanent link">&para;</a></h1>
+<p>An objective function defines what the solver is trying to maximise. It gives a
+whole arrangement of crucibles a numerical score; a larger finite score is
+better. The solver uses that score to compare candidates, while the objective
+knows nothing about how candidates are generated or accepted.</p>
+<pre class="mermaid"><code>flowchart LR
+    Solver --&gt;|asks for a score| Objective["ObjectiveFunction"]
+    Additive["AdditiveObjectiveFunction"] --&gt;|implements whole-arrangement score| Objective
+    Quality["QualityObjective"] --&gt;|supplies per-crucible values| Additive
+    Squared["SquaredProgressObjective"] --&gt;|extends pricing with progress| Quality
+    Data["quality.csv"] --&gt;|loaded by utils| Quality</code></pre>
+<h2 id="choosing-an-interface">Choosing an interface<a class="headerlink" href="#choosing-an-interface" title="Permanent link">&para;</a></h2>
+<p>Implement <code>ObjectiveFunction.evaluate(crucibles)</code> when the score depends on
+relationships across the whole arrangement. For example, a rule might penalise
+large differences between crucibles. Return a finite number; the solver rejects
+NaN and infinity.</p>
+<p>Implement <code>AdditiveObjectiveFunction.evaluate_crucible(crucible)</code> when each
+crucible can be scored independently and the arrangement score is the sum of
+those scores. The base class supplies <code>evaluate</code> by summing in crucible order.
+This distinction also allows the solver to reuse scores for crucibles that a
+swap does not change.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">smelter_optimisation</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdditiveObjectiveFunction</span><span class="p">,</span> <span class="n">NextAscentSolver</span><span class="p">,</span> <span class="n">SwapTwoPotsRule</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">class</span><span class="w"> </span><span class="nc">HighAluminiumCount</span><span class="p">(</span><span class="n">AdditiveObjectiveFunction</span><span class="p">):</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="sd">"""Count crucibles meeting an aluminium threshold."""</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_crucible</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">crucible</span><span class="p">):</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">crucible</span><span class="o">.</span><span class="n">avg_al</span> <span class="o">&gt;=</span> <span class="mf">99.75</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">solver</span> <span class="o">=</span> <span class="n">NextAscentSolver</span><span class="p">(</span><span class="n">SwapTwoPotsRule</span><span class="p">(),</span> <span class="n">objective</span><span class="o">=</span><span class="n">HighAluminiumCount</span><span class="p">())</span>
+</span></code></pre></div>
+<p>This threshold objective changes when a swap moves a crucible across 99.75%.
+Summing plain average aluminium over equally sized groups would be constant
+under swaps. The default rule also accounts for iron and price tiers.</p>
+<p>See the <a href="../mathematics/">mathematical model</a> for the pricing equations.</p>
+<h2 id="default-quality-scoring">Default quality scoring<a class="headerlink" href="#default-quality-scoring" title="Permanent link">&para;</a></h2>
+<p><code>QualityObjective</code> is the default additive rule. Each quality tier gives a
+minimum average aluminium percentage, a maximum average iron percentage and a
+value. The rule awards the highest qualifying paid tier, using the configured
+numerical tolerance for threshold comparisons. The first row is a sentinel and
+is not paid; if no later row qualifies, the value is zero. Squared-progress
+scoring uses this row as an unpaid baseline too.</p>
+<p>The caller supplies the tier data. By default, the solver loads the bundled
+<code>quality.csv</code> through <code>load_quality_tiers</code>; custom tiers can be passed to
+<code>QualityObjective</code> in increasing quality order.</p>
+<h2 id="incremental-scoring-of-swaps">Incremental scoring of swaps<a class="headerlink" href="#incremental-scoring-of-swaps" title="Permanent link">&para;</a></h2>
+<p>For the built-in swap rule and an additive objective that inherits the normal
+whole-arrangement sum, <code>AdditiveEvaluator</code> keeps one score per current
+crucible. For each proposed swap it recomputes the two changed crucibles,
+combines those values with the cache, and sums them in the same order as a full
+evaluation. It changes the cached solution and values only when the solver
+accepts that swap. Rejected moves leave the cache untouched.</p>
+<p>Custom neighbourhoods, non-additive objectives, and additive objectives that
+override whole-arrangement <code>evaluate</code> use full evaluation instead. Set
+<code>incremental=False</code> to use full evaluation explicitly. See the
+<a href="../swap-architecture/">swap architecture</a> for how a candidate swap is made.</p>
+<h2 id="squared-progress-towards-the-next-tier">Squared progress towards the next tier<a class="headerlink" href="#squared-progress-towards-the-next-tier" title="Permanent link">&para;</a></h2>
+<p><code>SquaredProgressObjective</code> is a separate class that retains quality-tier revenue
+and adds a small incentive to move across a price plateau. It measures the
+current composition's position between thresholds. It does not estimate a
+finite-difference gradient from successive solutions.</p>
+<h3 id="monetary-value-and-tier-selection">Monetary value and tier selection<a class="headerlink" href="#monetary-value-and-tier-selection" title="Permanent link">&para;</a></h3>
+<p>Let <span class="arithmatex">\(a_c\)</span> and <span class="arithmatex">\(f_c\)</span> be crucible <span class="arithmatex">\(c\)</span>'s average aluminium and iron percentages.
+The code uses percentage values such as <span class="arithmatex">\(99.55\)</span>, rather than fractions such as
+<span class="arithmatex">\(0.9955\)</span>. Row <span class="arithmatex">\(j\)</span> of the quality table contains aluminium minimum <span class="arithmatex">\(A_j\)</span>,
+iron maximum <span class="arithmatex">\(I_j\)</span>, and price <span class="arithmatex">\(V_j\)</span>. Rows <span class="arithmatex">\(1,\ldots,K\)</span> are paid tiers;
+row <span class="arithmatex">\(0\)</span> is the unpaid sentinel. A paid tier qualifies when</p>
+<div class="arithmatex">\[
+a_c \ge A_j-\varepsilon,\qquad f_c \le I_j+\varepsilon,
+\qquad \varepsilon=10^{-6}.
+\]</div>
+<p>Choose the highest qualifying paid row, or set <span class="arithmatex">\(j_c=0\)</span> if none qualifies.
+Monetary value is</p>
+<div class="arithmatex">\[
+v_c =
+\begin{cases}
+0, &amp; j_c=0,\\
+V_{j_c}, &amp; j_c\ge1,
+\end{cases}
+\qquad
+F(x)=\sum_{c=1}^{n}v_c.
+\]</div>
+<p>The sentinel's price is ignored, even though the bundled row contains a value.
+The <a href="../mathematics/">mathematical model</a> explains the original pricing model.</p>
+<h3 id="normalised-progress-and-equal-thresholds">Normalised progress and equal thresholds<a class="headerlink" href="#normalised-progress-and-equal-thresholds" title="Permanent link">&para;</a></h3>
+<p>For a crucible below the highest tier, put <span class="arithmatex">\(j=j_c\)</span> and define
+<span class="arithmatex">\(\operatorname{clip}(z)=\min(1,\max(0,z))\)</span>. Progress towards the next
+aluminium minimum is</p>
+<div class="arithmatex">\[
+r_{A,c} =
+\begin{cases}
+\operatorname{clip}\!\left(\dfrac{a_c-A_j}{A_{j+1}-A_j}\right),
+    &amp; A_{j+1}&gt;A_j,\\
+1, &amp; A_{j+1}=A_j\text{ and }a_c\ge A_{j+1}-\varepsilon,\\
+0, &amp; A_{j+1}=A_j\text{ and }a_c&lt;A_{j+1}-\varepsilon.
+\end{cases}
+\]</div>
+<p>Iron must decrease, so its numerator and denominator run in the opposite
+direction:</p>
+<div class="arithmatex">\[
+r_{I,c} =
+\begin{cases}
+\operatorname{clip}\!\left(\dfrac{I_j-f_c}{I_j-I_{j+1}}\right),
+    &amp; I_{j+1}&lt;I_j,\\
+1, &amp; I_{j+1}=I_j\text{ and }f_c\le I_{j+1}+\varepsilon,\\
+0, &amp; I_{j+1}=I_j\text{ and }f_c&gt;I_{j+1}+\varepsilon.
+\end{cases}
+\]</div>
+<p>An equal threshold therefore counts as complete only when it is satisfied.
+This avoids division by zero without awarding progress to a crucible that
+fails that constraint. Nonzero intervals use the raw percentages above;
+<span class="arithmatex">\(\varepsilon\)</span> affects tier selection and equal-threshold checks, rather
+than shifting every normalisation interval.</p>
+<p>Both constraints must be met for a tier to pay, so the bottleneck determines
+progress:</p>
+<div class="arithmatex">\[
+p_c =
+\begin{cases}
+\min(r_{A,c},r_{I,c}), &amp; j_c&lt;K,\\
+1, &amp; j_c=K.
+\end{cases}
+\]</div>
+<p>When no paid tier qualifies, use row <span class="arithmatex">\(0\)</span>'s thresholds as the starting point.
+Values below that baseline clamp to zero. At the highest tier there is no next
+target, so progress stays at one. On reaching an intermediate tier, progress
+is recalculated towards the following tier.</p>
+<h3 id="bounded-weighted-objective">Bounded weighted objective<a class="headerlink" href="#bounded-weighted-objective" title="Permanent link">&para;</a></h3>
+<p>The solver maximises</p>
+<div class="arithmatex">\[
+\boxed{S(x)=F(x)+\lambda\sum_{c=1}^{n}p_c^2},
+\qquad \lambda=10^{-4}.
+\]</div>
+<p>The implementation names this fixed weight <code>LAMBDA</code>. The bonus is a search
+incentive; <span class="arithmatex">\(S\)</span> is not a price. Report <span class="arithmatex">\(F\)</span> separately when comparing
+monetary outcomes.</p>
+<p>Constructor inputs must contain a sentinel and at least one paid row. All
+entries must be finite; aluminium minima and prices cannot decrease, and iron
+maxima cannot increase. Values must be whole cents (checked within <span class="arithmatex">\(10^{-7}\)</span>
+cents), and <code>evaluate</code> accepts at most 17 crucibles. Unsupported inputs raise
+<code>ValueError</code>.</p>
+<p>Since <span class="arithmatex">\(0\le p_c\le1\)</span>,</p>
+<div class="arithmatex">\[
+0\le \lambda\sum_{c=1}^{n}p_c^2\le17\lambda=0.0017&lt;0.01.
+\]</div>
+<p>For two arrangements with whole-cent monetary totals, any positive monetary
+difference is at least <span class="arithmatex">\(0.01\)</span>. Even the worst possible bonus difference leaves</p>
+<div class="arithmatex">\[
+F(y)&gt;F(x)\quad\Longrightarrow\quad
+S(y)-S(x)\ge0.01-0.0017=0.0083&gt;0.
+\]</div>
+<p>Thus the bonus can rank equal-revenue arrangements without reversing a
+one-cent monetary improvement. The solver separately requires a score increase
+<strong>greater than</strong> <code>TOL = 1e-6</code> to accept a move. Very small progress improvements
+can still be rejected. For example, changing one crucible from <span class="arithmatex">\(p=0\)</span> to
+<span class="arithmatex">\(p=0.1\)</span> adds exactly <span class="arithmatex">\(10^{-6}\)</span> in exact arithmetic, which does not exceed that tolerance.
+Here the tolerance applies to score differences; in tier checks it applies to
+percentage points.</p>
+<h3 id="worked-example-why-square-the-progress">Worked example: why square the progress?<a class="headerlink" href="#worked-example-why-square-the-progress" title="Permanent link">&para;</a></h3>
+<p>Take two crucibles in the bundled tier paying $48.71, with current thresholds
+<span class="arithmatex">\((99.50,0.53)\)</span> and next thresholds <span class="arithmatex">\((99.65,0.50)\)</span>.</p>
+<table>
+<thead>
+<tr>
+<th>Arrangement</th>
+<th>Crucible</th>
+<th style="text-align: right;">Aluminium (%)</th>
+<th style="text-align: right;">Iron (%)</th>
+<th style="text-align: right;"><span class="arithmatex">\(r_A\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(r_I\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(p\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Balanced</td>
+<td>A</td>
+<td style="text-align: right;">99.55</td>
+<td style="text-align: right;">0.515</td>
+<td style="text-align: right;"><span class="arithmatex">\(1/3\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1/2\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1/3\)</span></td>
+</tr>
+<tr>
+<td>Balanced</td>
+<td>B</td>
+<td style="text-align: right;">99.55</td>
+<td style="text-align: right;">0.515</td>
+<td style="text-align: right;"><span class="arithmatex">\(1/3\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1/2\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1/3\)</span></td>
+</tr>
+<tr>
+<td>Concentrated</td>
+<td>A</td>
+<td style="text-align: right;">99.60</td>
+<td style="text-align: right;">0.505</td>
+<td style="text-align: right;"><span class="arithmatex">\(2/3\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(5/6\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(2/3\)</span></td>
+</tr>
+<tr>
+<td>Concentrated</td>
+<td>B</td>
+<td style="text-align: right;">99.50</td>
+<td style="text-align: right;">0.525</td>
+<td style="text-align: right;"><span class="arithmatex">\(0\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1/6\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(0\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>For balanced crucible A, the calculations are</p>
+<div class="arithmatex">\[
+r_A=\frac{99.55-99.50}{99.65-99.50}=\frac13,
+\qquad
+r_I=\frac{0.53-0.515}{0.53-0.50}=\frac12,
+\qquad p=\frac13.
+\]</div>
+<p>Both arrangements have <span class="arithmatex">\(F=2(48.71)=97.42\)</span>. A linear bonus cannot distinguish
+them because <span class="arithmatex">\(1/3+1/3=2/3+0\)</span>. Squaring gives</p>
+<div class="arithmatex">\[
+S_{\mathrm{balanced}}=97.42+10^{-4}\left(\frac19+\frac19\right)
+\approx97.420022222,
+\]</div>
+<div class="arithmatex">\[
+S_{\mathrm{concentrated}}=97.42+10^{-4}\left(\frac49+0\right)
+\approx97.420044444.
+\]</div>
+<p>The concentrated state gains about <span class="arithmatex">\(2.22\times10^{-5}\)</span>, which exceeds the
+acceptance tolerance. Squaring favours concentrating bottleneck progress in
+this example; it does not guarantee that the resulting search finds more
+revenue within a fixed evaluation budget.</p>
+<h3 id="boundary-examples">Boundary examples<a class="headerlink" href="#boundary-examples" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>No paid tier:</strong> at <span class="arithmatex">\(a=99.00\)</span>, <span class="arithmatex">\(f=0.90\)</span>, use sentinel <span class="arithmatex">\((95,5)\)</span> and
+  first paid thresholds <span class="arithmatex">\((99.1,0.81)\)</span>. Then <span class="arithmatex">\(r_A=4/4.1\approx0.97561\)</span>,
+  <span class="arithmatex">\(r_I=4.1/4.19\approx0.97852\)</span>, and <span class="arithmatex">\(p\approx0.97561\)</span>. Monetary value
+  remains zero; the search score is approximately <span class="arithmatex">\(0.0000951814\)</span>.</li>
+<li><strong>Equal aluminium thresholds:</strong> from <span class="arithmatex">\((99.1,0.81)\)</span> to <span class="arithmatex">\((99.1,0.79)\)</span>,
+  a crucible at <span class="arithmatex">\((99.1,0.80)\)</span> has <span class="arithmatex">\(r_A=1\)</span>, <span class="arithmatex">\(r_I=0.5\)</span>. Its score is
+  <span class="arithmatex">\(21.25+10^{-4}(0.5)^2=21.250025\)</span>. With custom rows <span class="arithmatex">\((95,5,0)\)</span> and
+  <span class="arithmatex">\((95,4,1)\)</span>, a crucible at <span class="arithmatex">\((94,4.5)\)</span> instead has <span class="arithmatex">\(r_A=0\)</span> and
+  receives no bonus. Equal iron thresholds follow the corresponding upper-bound
+  check in the piecewise equation.</li>
+<li><strong>Highest tier:</strong> at <span class="arithmatex">\((99.9,0.30)\)</span>, <span class="arithmatex">\(F=72.56\)</span>, <span class="arithmatex">\(p=1\)</span>, and
+  <span class="arithmatex">\(S=72.5601\)</span>. Further purity improvements add no bonus.</li>
+</ul>
+<h3 id="compare-the-objectives">Compare the objectives<a class="headerlink" href="#compare-the-objectives" title="Permanent link">&para;</a></h3>
+<p>Use the same starting arrangement and candidate budget:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.arena<span class="w"> </span>--compare-objectives<span class="w"> </span>--budget<span class="w"> </span><span class="m">500</span>
+</span></code></pre></div>
+<p>This runs next ascent once per objective. Output reports starting and best
+search scores to six decimal places, plus the monetary value of the
+best-scoring arrangement. Add <code>--plot comparison.png</code> to save both score curves.
+The bonus is small relative to monetary totals, so it may be hard to see on the
+shared vertical scale.</p>
+<p><code>SquaredProgressObjective</code> overrides <code>evaluate</code> to enforce the 17-crucible
+limit. Under the current evaluator selection rules, that override uses full
+arrangement scoring, while the default quality objective can use cached swap
+scores. Runtime differences therefore include evaluation overhead as well as
+changes to the search path. See the <a href="../arena/">Arena guide</a> for the automated
+five-run report and its interpretation.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "navigation.tabs", "navigation.tabs.sticky", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
