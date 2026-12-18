@@ -48,3 +48,37 @@ def test_arena_budget_lower_bound(budget):
     else:
         assert result.returncode == 0
         assert result.stdout.count("Candidate evaluations: 0") == 3
+
+
+def test_arena_spread_score_and_feasibility_are_distinguished():
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.arena", "--budget", "0", "--max-spread", "1"],
+        capture_output=True, text=True, check=True,
+        cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+    assert result.stdout.count("Starting penalized score: $-20250.59") == 3
+    assert result.stdout.count("Best penalized score found: $-20250.59") == 3
+    assert result.stdout.count("Raw total value: $736.25") == 3
+    assert result.stdout.count("Spread feasible (limit 1): No") == 3
+
+
+def test_headless_demo_spread():
+    result = subprocess.run(
+        [sys.executable, "main.py", "--max-spread", "1"],
+        capture_output=True, text=True, check=True,
+        cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+    assert "Best penalized score found: $-20250.59" in result.stdout
+    assert "Raw total value: $736.25" in result.stdout
+    assert "Spread feasible (limit 1): No" in result.stdout
+
+
+@pytest.mark.parametrize("command", [["main.py"], ["-m", "scripts.arena"]])
+def test_cli_rejects_negative_spread_limit(command):
+    result = subprocess.run(
+        [sys.executable, *command, "--max-spread", "-1"],
+        capture_output=True, text=True,
+        cwd=Path(__file__).resolve().parents[1], timeout=60,
+    )
+    assert result.returncode == 2
+    assert "--max-spread must be non-negative" in result.stderr

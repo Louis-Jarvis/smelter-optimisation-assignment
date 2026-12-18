@@ -12,10 +12,11 @@ to support optimisation of the smelting process.
 """
 
 from importlib import resources
+from numbers import Integral
 
 import pandas as pd
 
-from smelter_optimisation.config import NUM_POTS, POTS_PER_CRUCIBLE, TOL
+from smelter_optimisation.config import NUM_CRUCIBLES, NUM_POTS, POTS_PER_CRUCIBLE, TOL
 from smelter_optimisation.models import Crucible, Pot
 
 
@@ -25,12 +26,27 @@ def _get_data_path(filename: str) -> str:
         return str(path)
 
 quality_df = pd.read_csv(_get_data_path("quality.csv"))
+# Highest price first, retaining the existing exclusion of the lowest row.
+_quality_rows = tuple(quality_df.iloc[:0:-1].itertuples(index=False, name=None))
 
-def calc_crucible_value(crucible: Crucible) -> float:
+# The entire bundled assignment earns at most 17 * $72.56.
+SPREAD_PENALTY = NUM_CRUCIBLES * 72.56 + 1
+
+
+def validate_max_spread(max_spread: int | None) -> None:
+    """Require an optional nonnegative integer spread limit."""
+    if max_spread is not None and (
+        isinstance(max_spread, bool) or not isinstance(max_spread, Integral) or max_spread < 0
+    ):
+        raise ValueError("max_spread must be a nonnegative integer or None")
+
+
+def calc_crucible_value(crucible: Crucible, max_spread: int | None = None) -> float:
     """Calculate the dollar value of an individual crucible.
 
     Args:
         crucible (Crucible): solution.
+        max_spread: Optional inclusive spread limit for the pot identifiers.
 
     Returns:
         float: the dollar value of the crucible.
@@ -42,13 +58,17 @@ def calc_crucible_value(crucible: Crucible) -> float:
         >>> calc_crucible_value(crucible) # doctest: +SKIP
         100
     """
+    validate_max_spread(max_spread)
     value = 0
-    # TODO vectorise this
-    for i in range(len(quality_df) - 1, 0, -1):
-        if crucible.avg_al >= quality_df.loc[i, "QualityMinAl"] - TOL:
-            if crucible.avg_fe <= quality_df.loc[i, "QualityMaxFe"] + TOL:
-                value = quality_df.loc[i, "QualityValue"]
-                return value
+    avg_al, avg_fe = crucible.avg_al, crucible.avg_fe
+    for min_al, max_fe, price in _quality_rows:
+        if avg_al >= min_al - TOL and avg_fe <= max_fe + TOL:
+            value = price
+            break
+
+    # Penalize the excess even if the original composition value is zero.
+    if max_spread is not None:
+        value -= SPREAD_PENALTY * max(0, crucible.spread - int(max_spread))
 
     return value
 

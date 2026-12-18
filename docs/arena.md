@@ -20,6 +20,21 @@ poetry run python -m scripts.arena --budget 500
 Each solver reports the starting score, best score, candidate evaluations,
 elapsed time, and stopping reason.
 
+## Limit the spread between pots
+
+Use the same maximum spread for all three solvers.
+
+```bash
+poetry run python -m scripts.arena --budget 500 --max-spread 6
+```
+
+Spread is the difference between the largest and smallest pot identifiers in
+each crucible. The limit is inclusive. The arena reports the penalized score,
+raw total value and whether the best arrangement satisfies the limit.
+The neighbourhood still generates violating candidates, which receive a
+penalty. See the [spread assignment](spread-results.md) for the formula,
+headless experiment and reported results.
+
 ## Plot best value found
 
 Add `--plot` to open a chart showing the best value found after each evaluation.

@@ -72,6 +72,12 @@ class Crucible:
         """
         return np.mean([pot.iron_pct for pot in self.pots])
 
+    @property
+    def spread(self) -> int:
+        """Distance between the lowest and highest pot identifiers."""
+        indices = [pot.index for pot in self.pots]
+        return max(indices) - min(indices)
+
     def __repr__(self) -> str:
         pot_num = [pot.index for pot in self.pots]
         return f"Crucible: p={pot_num}"

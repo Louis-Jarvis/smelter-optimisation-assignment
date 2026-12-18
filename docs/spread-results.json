@@ -1,0 +1,831 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "budget": 20000,
+  "max_restarts": 20,
+  "penalty_coefficient": 1234.52,
+  "cases": [
+    {
+      "max_spread": 6,
+      "baseline_raw_value": 736.25,
+      "best_seed": 0,
+      "best": {
+        "raw_value": 824.73,
+        "penalty": 0.0,
+        "penalized_score": 824.73,
+        "maximum_observed_spread": 6,
+        "feasible": true,
+        "crucibles": [
+          {
+            "pots": [
+              1,
+              3,
+              4
+            ],
+            "avg_al": 99.77,
+            "avg_fe": 0.29,
+            "spread": 3,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              2,
+              5,
+              6
+            ],
+            "avg_al": 99.55,
+            "avg_fe": 0.5266666666666667,
+            "spread": 4,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              7,
+              8,
+              9
+            ],
+            "avg_al": 99.5,
+            "avg_fe": 0.44,
+            "spread": 2,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              10,
+              13,
+              16
+            ],
+            "avg_al": 99.41000000000001,
+            "avg_fe": 0.7066666666666667,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              11,
+              12,
+              15
+            ],
+            "avg_al": 99.51666666666667,
+            "avg_fe": 0.5033333333333333,
+            "spread": 4,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              14,
+              18,
+              20
+            ],
+            "avg_al": 99.62,
+            "avg_fe": 0.71,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              17,
+              19,
+              21
+            ],
+            "avg_al": 99.58666666666666,
+            "avg_fe": 0.63,
+            "spread": 4,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              22,
+              25,
+              28
+            ],
+            "avg_al": 99.41666666666667,
+            "avg_fe": 0.5299999999999999,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              23,
+              27,
+              29
+            ],
+            "avg_al": 99.44333333333333,
+            "avg_fe": 0.5633333333333334,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              24,
+              26,
+              30
+            ],
+            "avg_al": 99.78666666666668,
+            "avg_fe": 0.42,
+            "spread": 6,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              31,
+              34,
+              36
+            ],
+            "avg_al": 99.5,
+            "avg_fe": 0.49666666666666665,
+            "spread": 5,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              32,
+              33,
+              37
+            ],
+            "avg_al": 99.54333333333334,
+            "avg_fe": 0.4066666666666667,
+            "spread": 5,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              35,
+              40,
+              41
+            ],
+            "avg_al": 99.77333333333333,
+            "avg_fe": 0.43333333333333335,
+            "spread": 6,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              38,
+              39,
+              44
+            ],
+            "avg_al": 99.39999999999999,
+            "avg_fe": 0.6166666666666667,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              42,
+              45,
+              47
+            ],
+            "avg_al": 99.50666666666666,
+            "avg_fe": 0.37000000000000005,
+            "spread": 5,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              43,
+              48,
+              49
+            ],
+            "avg_al": 99.53000000000002,
+            "avg_fe": 0.42333333333333334,
+            "spread": 6,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              46,
+              50,
+              51
+            ],
+            "avg_al": 99.41333333333334,
+            "avg_fe": 0.41333333333333333,
+            "spread": 5,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          }
+        ]
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 43.109853321017,
+          "raw_value": 824.73,
+          "penalty": 0.0,
+          "penalized_score": 824.73,
+          "maximum_observed_spread": 6,
+          "feasible": true
+        },
+        {
+          "seed": 1,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 49.57733559602639,
+          "raw_value": 824.73,
+          "penalty": 0.0,
+          "penalized_score": 824.73,
+          "maximum_observed_spread": 6,
+          "feasible": true
+        },
+        {
+          "seed": 2,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 33.99168319100863,
+          "raw_value": 824.73,
+          "penalty": 0.0,
+          "penalized_score": 824.73,
+          "maximum_observed_spread": 6,
+          "feasible": true
+        }
+      ]
+    },
+    {
+      "max_spread": 8,
+      "baseline_raw_value": 736.25,
+      "best_seed": 0,
+      "best": {
+        "raw_value": 826.19,
+        "penalty": 0.0,
+        "penalized_score": 826.19,
+        "maximum_observed_spread": 8,
+        "feasible": true,
+        "crucibles": [
+          {
+            "pots": [
+              1,
+              3,
+              4
+            ],
+            "avg_al": 99.77,
+            "avg_fe": 0.29,
+            "spread": 3,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              2,
+              5,
+              6
+            ],
+            "avg_al": 99.55,
+            "avg_fe": 0.5266666666666667,
+            "spread": 4,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              7,
+              8,
+              9
+            ],
+            "avg_al": 99.5,
+            "avg_fe": 0.44,
+            "spread": 2,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              10,
+              13,
+              18
+            ],
+            "avg_al": 99.54666666666667,
+            "avg_fe": 0.7166666666666667,
+            "spread": 8,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              11,
+              12,
+              19
+            ],
+            "avg_al": 99.41666666666667,
+            "avg_fe": 0.63,
+            "spread": 8,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              14,
+              17,
+              21
+            ],
+            "avg_al": 99.62,
+            "avg_fe": 0.49,
+            "spread": 7,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              15,
+              16,
+              20
+            ],
+            "avg_al": 99.55,
+            "avg_fe": 0.7133333333333334,
+            "spread": 5,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              22,
+              23,
+              29
+            ],
+            "avg_al": 99.39666666666666,
+            "avg_fe": 0.6366666666666666,
+            "spread": 7,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              24,
+              26,
+              30
+            ],
+            "avg_al": 99.78666666666668,
+            "avg_fe": 0.42,
+            "spread": 6,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              25,
+              27,
+              33
+            ],
+            "avg_al": 99.37333333333333,
+            "avg_fe": 0.5133333333333333,
+            "spread": 8,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              28,
+              32,
+              34
+            ],
+            "avg_al": 99.56666666666666,
+            "avg_fe": 0.5166666666666667,
+            "spread": 6,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              31,
+              36,
+              39
+            ],
+            "avg_al": 99.37333333333333,
+            "avg_fe": 0.6233333333333334,
+            "spread": 8,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              35,
+              38,
+              42
+            ],
+            "avg_al": 99.57666666666667,
+            "avg_fe": 0.49333333333333335,
+            "spread": 7,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              37,
+              40,
+              41
+            ],
+            "avg_al": 99.82,
+            "avg_fe": 0.23,
+            "spread": 4,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              43,
+              46,
+              48
+            ],
+            "avg_al": 99.75,
+            "avg_fe": 0.4066666666666667,
+            "spread": 5,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              44,
+              45,
+              50
+            ],
+            "avg_al": 99.40333333333335,
+            "avg_fe": 0.4033333333333333,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              47,
+              49,
+              51
+            ],
+            "avg_al": 99.26666666666667,
+            "avg_fe": 0.43,
+            "spread": 4,
+            "raw_value": 41.53,
+            "penalty": 0.0,
+            "penalized_score": 41.53
+          }
+        ]
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 43.74447795099695,
+          "raw_value": 826.19,
+          "penalty": 0.0,
+          "penalized_score": 826.19,
+          "maximum_observed_spread": 8,
+          "feasible": true
+        },
+        {
+          "seed": 1,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 52.99250209500315,
+          "raw_value": 826.19,
+          "penalty": 0.0,
+          "penalized_score": 826.19,
+          "maximum_observed_spread": 8,
+          "feasible": true
+        },
+        {
+          "seed": 2,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 55.107755798992,
+          "raw_value": 826.19,
+          "penalty": 0.0,
+          "penalized_score": 826.19,
+          "maximum_observed_spread": 8,
+          "feasible": true
+        }
+      ]
+    },
+    {
+      "max_spread": 11,
+      "baseline_raw_value": 736.25,
+      "best_seed": 0,
+      "best": {
+        "raw_value": 832.28,
+        "penalty": 0.0,
+        "penalized_score": 832.28,
+        "maximum_observed_spread": 11,
+        "feasible": true,
+        "crucibles": [
+          {
+            "pots": [
+              1,
+              3,
+              4
+            ],
+            "avg_al": 99.77,
+            "avg_fe": 0.29,
+            "spread": 3,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              2,
+              5,
+              6
+            ],
+            "avg_al": 99.55,
+            "avg_fe": 0.5266666666666667,
+            "spread": 4,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              7,
+              8,
+              9
+            ],
+            "avg_al": 99.5,
+            "avg_fe": 0.44,
+            "spread": 2,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              10,
+              17,
+              21
+            ],
+            "avg_al": 99.69,
+            "avg_fe": 0.4766666666666666,
+            "spread": 11,
+            "raw_value": 52.44,
+            "penalty": 0.0,
+            "penalized_score": 52.44
+          },
+          {
+            "pots": [
+              11,
+              12,
+              15
+            ],
+            "avg_al": 99.51666666666667,
+            "avg_fe": 0.5033333333333333,
+            "spread": 4,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              13,
+              22,
+              24
+            ],
+            "avg_al": 99.49,
+            "avg_fe": 0.7066666666666667,
+            "spread": 11,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              14,
+              19,
+              23
+            ],
+            "avg_al": 99.45333333333333,
+            "avg_fe": 0.7466666666666667,
+            "spread": 9,
+            "raw_value": 41.53,
+            "penalty": 0.0,
+            "penalized_score": 41.53
+          },
+          {
+            "pots": [
+              16,
+              20,
+              25
+            ],
+            "avg_al": 99.35000000000001,
+            "avg_fe": 0.7433333333333333,
+            "spread": 9,
+            "raw_value": 41.53,
+            "penalty": 0.0,
+            "penalized_score": 41.53
+          },
+          {
+            "pots": [
+              18,
+              28,
+              29
+            ],
+            "avg_al": 99.54,
+            "avg_fe": 0.44,
+            "spread": 11,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              26,
+              31,
+              32
+            ],
+            "avg_al": 99.52666666666666,
+            "avg_fe": 0.45,
+            "spread": 6,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              27,
+              30,
+              37
+            ],
+            "avg_al": 99.77666666666666,
+            "avg_fe": 0.33,
+            "spread": 10,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              33,
+              38,
+              39
+            ],
+            "avg_al": 99.37333333333333,
+            "avg_fe": 0.6933333333333334,
+            "spread": 6,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              34,
+              40,
+              41
+            ],
+            "avg_al": 99.75333333333333,
+            "avg_fe": 0.39666666666666667,
+            "spread": 7,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              35,
+              36,
+              44
+            ],
+            "avg_al": 99.52666666666666,
+            "avg_fe": 0.53,
+            "spread": 9,
+            "raw_value": 48.71,
+            "penalty": 0.0,
+            "penalized_score": 48.71
+          },
+          {
+            "pots": [
+              42,
+              45,
+              50
+            ],
+            "avg_al": 99.43333333333334,
+            "avg_fe": 0.37000000000000005,
+            "spread": 8,
+            "raw_value": 44.53,
+            "penalty": 0.0,
+            "penalized_score": 44.53
+          },
+          {
+            "pots": [
+              43,
+              46,
+              48
+            ],
+            "avg_al": 99.75,
+            "avg_fe": 0.4066666666666667,
+            "spread": 5,
+            "raw_value": 57.35,
+            "penalty": 0.0,
+            "penalized_score": 57.35
+          },
+          {
+            "pots": [
+              47,
+              49,
+              51
+            ],
+            "avg_al": 99.26666666666667,
+            "avg_fe": 0.43,
+            "spread": 4,
+            "raw_value": 41.53,
+            "penalty": 0.0,
+            "penalized_score": 41.53
+          }
+        ]
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 65.80580101700616,
+          "raw_value": 832.28,
+          "penalty": 0.0,
+          "penalized_score": 832.28,
+          "maximum_observed_spread": 11,
+          "feasible": true
+        },
+        {
+          "seed": 1,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 62.40903565098415,
+          "raw_value": 832.28,
+          "penalty": 0.0,
+          "penalized_score": 832.28,
+          "maximum_observed_spread": 11,
+          "feasible": true
+        },
+        {
+          "seed": 2,
+          "evaluation_count": 20000,
+          "restarts_completed": 1,
+          "stopping_reason": "budget_exhausted",
+          "elapsed_seconds": 35.518490836024284,
+          "raw_value": 832.28,
+          "penalty": 0.0,
+          "penalized_score": 832.28,
+          "maximum_observed_spread": 11,
+          "feasible": true
+        }
+      ]
+    }
+  ]
+}

@@ -31,6 +31,11 @@ The demo uses the bundled dataset and prints the starting value, best value foun
 candidate evaluations, stopping reason, and pot arrangement. Add `--plot` to show
 a chart. The default run works without a graphical session.
 
+Add `--max-spread 6` to score excess spread between pot identifiers. The
+spread-enabled demo reports the penalized score, raw total value, and whether
+every crucible satisfies the limit. See the [spread assignment](spread-results.md)
+for the formula and reproducible results.
+
 ## Compare solvers in the Solver Arena
 
 Open [Solver Arena](arena.md) to compare next ascent, steepest ascent, and random

@@ -40,6 +40,7 @@ theme:
 nav:
   - Home: index.md
   - Solver Arena: arena.md
+  - Spread assignment: spread-results.md
   - Architecture: architecture.md
   - API Reference:
     - Solver: api_reference/solver.md

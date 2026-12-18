@@ -29,6 +29,9 @@ flowchart TD
 2. The [solvers](api_reference/solver.md) request candidates from the
    [swap neighbourhood](api_reference/neighbourhood.md) and score each candidate
    by summing its crucible values, using thresholds and prices from `quality.csv`.
+   When a maximum spread is supplied, each crucible's value includes a penalty
+   proportional to its excess spread. The same objective scores the initial
+   and candidate arrangements, including shuffled starts.
 3. Next ascent takes the first swap that improves the score beyond the configured
    tolerance. Steepest ascent scans the full neighbourhood and takes the highest
    scoring improving swap, using the first occurrence to break ties.
