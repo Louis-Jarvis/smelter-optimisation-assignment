@@ -109,14 +109,15 @@ Every submitted result was independently verified against the bundled CSV data. 
 
 ## Reproduce the search
 
-Use the headless experiment from the repository root. It runs each spread independently from the consecutive starting partition, using the existing random-restart next-ascent solver.
+Use the headless experiment from the repository root. It runs each spread independently from the consecutive starting partition, using the existing random-restart next-ascent solver. To reproduce the submitted arrangements, install the locked dependencies and run the winning seed for all three limits.
 
 ```bash
-poetry run python -m scripts.spread_experiment --seed 0 --seed 1 --seed 2 \
-  --budget 20000 --max-restarts 20 > docs/spread-results.json
+poetry install
+poetry run python -m scripts.spread_experiment --seed 0 \
+  --budget 20000 --max-restarts 20 > /tmp/spread-replay.json
 ```
 
-The recorded campaign used Python 3.12.16, NumPy 2.5.5 and pandas 3.1.2. A 2,000-evaluation pilot at spread 6 and seed 0 took 1.74 seconds and found \$782.24. The main campaign used 20,000 candidate evaluations and up to 20 additional starts per run, with seeds 0, 1 and 2 for each spread. These finite limits were selected after the pilot to keep the experiment practical. Each shuffled starting score counts as one evaluation. All nine runs reached one additional shuffled start before exhausting their budgets. For each limit the three seeds reached the same best feasible value, and the first seed's best solution was retained.
+The original recorded campaign used Python 3.12.16, NumPy 2.5.5 and pandas 3.1.2, with both libraries outside the dependency ranges in `pyproject.toml`. To repeat its search settings, pass `--seed 0 --seed 1 --seed 2` in the same experiment command. A 2,000-evaluation pilot at spread 6 and seed 0 took 1.74 seconds and found \$782.24. The main campaign used 20,000 candidate evaluations and up to 20 additional starts per run, with seeds 0, 1 and 2 for each spread. These finite limits were selected after the pilot to keep the experiment practical. Each shuffled starting score counts as one evaluation. All nine runs reached one additional shuffled start before exhausting their budgets. For each limit the three seeds reached the same best feasible value, and the first seed's best solution was retained.
 
 | Spread | Seed | Candidate evaluations | Additional starts scored | Elapsed seconds | Stopping reason | Raw value | Penalty | Penalized score | Feasible |
 | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: | ---: | :--- |
@@ -130,6 +131,8 @@ The recorded campaign used Python 3.12.16, NumPy 2.5.5 and pandas 3.1.2. A 2,000
 | 11 | 1 | 20,000 | 1 | 62.41 | `budget_exhausted` | \$832.28 | \$0.00 | \$832.28 | Yes |
 | 11 | 2 | 20,000 | 1 | 35.52 | `budget_exhausted` | \$832.28 | \$0.00 | \$832.28 | Yes |
 
-Total actual effort was 180,000 evaluations and 442.26 elapsed solver seconds across 9 runs.
+Total actual effort for the original campaign was 180,000 evaluations and 442.26 elapsed solver seconds across 9 runs.
 
-The complete [machine-readable results](spread-results.json) include the unrounded compositions, scores, seed, restart count and timing for each run.
+A separate seed-0 verification used Python 3.12.16, NumPy 1.26.4 and pandas 2.2.3 (the versions of both libraries in `poetry.lock`). All three complete best arrangements and their run summaries reproduced exactly, apart from elapsed time. An independent calculation from the original CSV data confirmed each replayed partition, composition, spread, raw value and penalty. Each verification run exhausted its 20,000-evaluation budget after scoring one additional start. Elapsed solver times were 90.64, 51.50 and 70.61 seconds for spreads 6, 8 and 11 respectively. The verification used an additional 60,000 evaluations.
+
+The [machine-readable results](spread-results.json) include the unrounded compositions for each best arrangement and summary scores, seed, restart count and timing for every run in the original campaign.

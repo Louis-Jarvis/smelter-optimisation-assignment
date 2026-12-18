@@ -16,13 +16,6 @@ from smelter_optimisation.utils import calc_crucible_value, validate_max_spread
 logger = logging.getLogger(__name__)
 
 
-def _calc_delta_fx(x0, x_new, c1, c2, *, max_spread: int | None = None) -> float:
-    # since the solution is additive we can calculate the change in
-    delta_1 = calc_crucible_value(x_new[c1], max_spread=max_spread) - calc_crucible_value(x0[c1], max_spread=max_spread)
-    delta_2 = calc_crucible_value(x_new[c2], max_spread=max_spread) - calc_crucible_value(x0[c2], max_spread=max_spread)
-    return delta_1 + delta_2
-
-
 class SmeltingOptimisationSolver(ABC):
     """Smelter optimisation problem solver heuristic."""
 
