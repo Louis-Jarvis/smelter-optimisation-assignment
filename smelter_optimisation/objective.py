@@ -1,12 +1,16 @@
 """Scoring rules for arrangements of crucibles."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterable, Sequence
 from math import isfinite
 
 import numpy as np
 
 from smelter_optimisation.config import TOL
 from smelter_optimisation.models import Crucible
+
+# Keep the largest supported arrangement bonus below one cent: 17 * LAMBDA < 0.01.
+LAMBDA = 0.0001
 
 
 class ObjectiveFunction(ABC):
@@ -56,7 +60,7 @@ class QualityObjective(AdditiveObjectiveFunction):
 
     deterministic = True
 
-    def __init__(self, tiers) -> None:
+    def __init__(self, tiers: Iterable[Sequence[float]]) -> None:
         self._tiers = tuple(tuple(map(float, row)) for row in tiers)
         if not self._tiers:
             raise ValueError("Quality tiers must contain finite aluminium, iron and value entries")
@@ -71,7 +75,7 @@ class QualityObjective(AdditiveObjectiveFunction):
 
     def evaluate_crucible(self, crucible: Crucible) -> float:
         """Return the value of the highest qualifying paid tier."""
-        # The first row retains its historical sentinel treatment pending confirmation.
+        # Row zero is the unpaid baseline; only subsequent rows award a price.
         for min_al, max_fe, value in reversed(self._tiers[1:]):
             if crucible.avg_al >= min_al - TOL and crucible.avg_fe <= max_fe + TOL:
                 return float(value)
@@ -81,11 +85,21 @@ class QualityObjective(AdditiveObjectiveFunction):
 class SquaredProgressObjective(QualityObjective):
     """Add a bounded squared-progress bonus to the bundled monetary score.
 
-    The bonus is at most 0.0001 per crucible. Monetary priority is guaranteed
-    for up to 17 crucibles when paid values are whole cents.
+    The bonus is at most ``LAMBDA`` (0.0001) per crucible. Monetary priority
+    is guaranteed for up to 17 crucibles when paid values are whole cents.
+    The returned search score is not a monetary value.
+
+    Args:
+        tiers: Finite rows of (minimum aluminium %, maximum iron %, value),
+            ordered from lowest to highest quality. The first row supplies
+            the unpaid progress baseline; at least one paid row must follow.
+
+    Raises:
+        ValueError: If rows are invalid or unordered, fewer than two rows are
+            supplied, or values are not whole cents (within 1e-7 cents).
     """
 
-    def __init__(self, tiers) -> None:
+    def __init__(self, tiers: Iterable[Sequence[float]]) -> None:
         super().__init__(tiers)
         if len(self._tiers) < 2:
             raise ValueError("At least one paid tier and a starting row are required")
@@ -93,7 +107,11 @@ class SquaredProgressObjective(QualityObjective):
             raise ValueError("Tier values must be whole cents")
 
     def evaluate(self, crucibles: list[Crucible]) -> float:
-        """Score an arrangement containing at most 17 crucibles."""
+        """Return the monetary sum plus bounded progress, without mutation.
+
+        Raises:
+            ValueError: If the arrangement contains more than 17 crucibles.
+        """
         if len(crucibles) > 17:
             raise ValueError("Squared progress supports at most 17 crucibles")
         return super().evaluate(crucibles)
@@ -101,15 +119,26 @@ class SquaredProgressObjective(QualityObjective):
     def evaluate_crucible(self, crucible: Crucible) -> float:
         """Add squared progress towards the next quality tier to its price."""
         price = super().evaluate_crucible(crucible)
+        # Row zero is an unpaid baseline when no paid tier qualifies.
         current = 0
         for index, (min_al, max_fe, _) in enumerate(self._tiers[1:], start=1):
             if crucible.avg_al >= min_al - TOL and crucible.avg_fe <= max_fe + TOL:
                 current = index
         if current == len(self._tiers) - 1:
-            return price + 0.0001
+            # With no next tier, keep progress complete at the highest tier.
+            return price + LAMBDA
         current_al, current_fe, _ = self._tiers[current]
         next_al, next_fe, _ = self._tiers[current + 1]
-        al_progress = 1.0 if next_al == current_al else (crucible.avg_al - current_al) / (next_al - current_al)
-        fe_progress = 1.0 if next_fe == current_fe else (current_fe - crucible.avg_fe) / (current_fe - next_fe)
+        # Equal thresholds have no interval to normalise. They are complete
+        # only when satisfied, using the same tolerance as paid-tier scoring.
+        if next_al == current_al:
+            al_progress = float(crucible.avg_al >= next_al - TOL)
+        else:
+            al_progress = (crucible.avg_al - current_al) / (next_al - current_al)
+        if next_fe == current_fe:
+            fe_progress = float(crucible.avg_fe <= next_fe + TOL)
+        else:
+            fe_progress = (current_fe - crucible.avg_fe) / (current_fe - next_fe)
+        # Both constraints must progress: the smaller fraction is the bottleneck.
         progress = min(max(al_progress, 0.0), max(fe_progress, 0.0), 1.0)
-        return price + 0.0001 * progress**2
+        return price + LAMBDA * progress**2

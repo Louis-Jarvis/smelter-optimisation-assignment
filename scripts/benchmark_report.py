@@ -58,7 +58,7 @@ def main() -> None:
     for (name, result), (colour, linestyle) in zip(results, styles, strict=True):
         plot_best_so_far(result, ax)
         ax.lines[-1].set(label=name, color=colour, linestyle=linestyle, linewidth=1.4)
-    ax.set(title="Solver comparison", xlabel="Candidate evaluations", ylabel="Best objective value ($)")
+    ax.set(title="Solver comparison", xlabel="Candidate evaluations", ylabel="Best search score")
     ax.set_xlim(left=0, right=max(args.budget, 1))
     ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=6))
     ax.yaxis.set_major_locator(MaxNLocator(nbins=6))
@@ -82,10 +82,13 @@ def main() -> None:
         f"- Runner: {runner}; Python {platform.python_version()}; Poetry {os.getenv('POETRY_VERSION', 'not provided')}",
         "- Data: bundled `initial_solution.csv` and `quality.csv`",
         "- 🎯 Objective: monetary quality-tier value, with a squared-progress bonus for the fifth solver",
+        "- Search score: S = F + 0.0001 × sum(p²) for squared progress; S = F for the other solvers. "
+        "F is monetary value and p is bottleneck progress to the next tier. "
+        "Combined scores are not prices; the table reports monetary value separately.",
         f"- Budget: {args.budget} candidate evaluations per solver; random restart seed 0",
         "- ⏱️ Timing: one run per solver; hosted-runner load can affect elapsed times.",
         "",
-        "![Best objective value against candidate evaluations](comparison.png)",
+        "![Best search score against candidate evaluations](comparison.png)",
         "",
         "| Solver | Starting score | Best score | Monetary value ($) | Evaluations | Elapsed (s) | Stopping reason |",
         "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
@@ -111,7 +114,9 @@ def main() -> None:
             "The graph shows the best score seen, including initial and restart-start scores. "
             "Only candidate evaluations count against the budget. "
             "Budget exhaustion is expected when the search reaches its limit. "
-            "Curves may overlap, including when random restarts have not yet occurred.",
+            "Curves may overlap, including when random restarts have not yet occurred. "
+            "Squared progress uses full arrangement scoring because it overrides evaluate; "
+            "the incremental setting records the requested option, not whether caching was used.",
             "",
         ]
     )

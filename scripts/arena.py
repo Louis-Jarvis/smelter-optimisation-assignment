@@ -61,12 +61,11 @@ def main() -> None:
         result = solver.optimise(initial_solution, max_iter=args.budget)
         results.append((label, result))
         monetary_value = sum(calc_crucible_value(crucible) for crucible in result.best_solution)
-        best_score = f"{result.best_value:.6f}" if args.compare_objectives else f"{result.best_value:.2f}"
         logger.info(
             f"{label}\n"
             f"  Monetary value: ${monetary_value:.2f}\n"
-            f"  Starting value: ${result.initial_value:.2f}\n"
-            f"  Best value found: ${best_score}\n"
+            f"  Starting search score: {result.initial_value:.6f}\n"
+            f"  Best search score: {result.best_value:.6f}\n"
             f"  Candidate evaluations: {result.evaluation_count}\n"
             f"  Elapsed time: {result.elapsed_seconds:.3f} s\n"
             f"  Stopping reason: {result.stopping_reason}"
