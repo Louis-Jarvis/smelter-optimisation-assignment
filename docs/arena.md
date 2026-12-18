@@ -52,16 +52,36 @@ Summaries are written after each solver finishes, outside its measured solver
 time. `--log-level WARNING` suppresses summaries; `--log-level INFO` shows them.
 The solvers themselves use Python's standard logging.
 
+## Compare scoring objectives
+
+```bash
+poetry run python -m scripts.arena --compare-objectives --budget 500 --plot objectives.png
+```
+
+This compares next ascent using `QualityObjective` with next ascent using
+`SquaredProgressObjective`. Both use the bundled starting arrangement and 500
+candidate evaluations. The summary separates the monetary value of the best
+arrangement from its starting and best search scores. Combined scores include
+a bounded progress bonus and are not prices. The plot shows best search score
+against candidate evaluations.
+
+The [objective guide](objective-architecture.md#squared-progress-towards-the-next-tier)
+derives the equations, explains equal thresholds, and works through the scoring
+by hand. Squared progress currently uses full arrangement scoring; the original
+objective can use cached scores, so timings reflect that implementation difference.
+
 ## Automated benchmark reports
 
-Algorithm and bundled-input changes run the four solvers with a shared budget of
-500 candidate evaluations. Pull requests provide a report as a workflow artifact.
+Algorithm and bundled-input changes run the four solvers above and an additional
+next-ascent run using squared progress, each with a budget of 500 candidate
+evaluations. Pull requests provide a report as a workflow artifact.
 After changes reach `main`, the workflow also commits a timestamped report to the
 [repository reports folder](https://github.com/Louis-Jarvis/smelter-optimisation-assignment/tree/main/reports).
 Each directory name uses UTC in `YYYY-MM-DD-HH-MM-SS` format.
 
 Each report records the source commit, runner, input data, objective, random seed,
-scores, evaluation counts, elapsed times and stopping reasons. Times are single-run
-observations and can vary with runner load. A report-commit failure leaves the
+search scores, monetary values, evaluation counts, elapsed times and stopping
+reasons. The graph compares search scores; the table gives monetary value
+separately. Times are single-run observations and can vary with runner load. A report-commit failure leaves the
 artifact available in the workflow run. Repository rules must allow GitHub Actions
 to commit to `main` for automatic publication.
